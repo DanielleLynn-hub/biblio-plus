@@ -1,7 +1,9 @@
 <template>
   <footer class="app-footer">
     <p><strong>Bibliothèque municipale</strong> — ouvert du mardi au samedi, 10h–18h</p>
-    <p><RouterLink to="/contact">Nous contacter</RouterLink></p>
+    <p><RouterLink to="/contact">Nous contacter</RouterLink> ·
+      <RouterLink to="/droits-et-sources">Droits et sources</RouterLink>
+    </p>
   </footer>
 </template>
 

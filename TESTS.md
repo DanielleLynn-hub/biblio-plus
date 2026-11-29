@@ -13,9 +13,9 @@
 
 ## Résultats automatisés disponibles
 
-- Vitest : 11 tests passent sur 5 fichiers.
+- Vitest : 17 tests passent sur 8 fichiers.
 - Build de production : réussi avec Vite.
-- Playwright : configuration créée ; l’installation locale du navigateur Chromium avait échoué à cause d’erreurs réseau vers `cdn.playwright.dev`. La CI GitHub Actions installe Chromium et exécute les tests à chaque push ou pull request sur `main`.
+- Playwright : 34 tests passent avec Chromium. Sous Windows, Chromium peut être installé sur un disque disposant de suffisamment d'espace en définissant `PLAYWRIGHT_BROWSERS_PATH`.
 
 ## Vérification en local
 
@@ -27,7 +27,15 @@ npm run build
 npm run preview
 ```
 
-Ouvrir ensuite l’adresse affichée par Vite Preview et tester les parcours. En cas d’échec de Playwright dû au téléchargement, relancer `npx playwright install chromium` depuis un réseau autorisant `cdn.playwright.dev`.
+Si le disque système manque d'espace, ouvrir PowerShell et définir le chemin vers un disque avec au moins 1 Go libre avant l'installation et les tests :
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = 'E:\ms-playwright'
+npx playwright install chromium
+npm run test:e2e -- --project=chromium
+```
+
+Ouvrir ensuite l’adresse affichée par Vite Preview et tester les parcours. En cas d'échec réseau, réessayer depuis un réseau autorisant `cdn.playwright.dev`.
 
 ## Core Web Vitals en production
 

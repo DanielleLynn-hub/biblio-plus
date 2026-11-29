@@ -7,13 +7,15 @@ import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import OpenLibraryResults from '@/components/OpenLibraryResults.vue'
 import { useDebounce } from '@/composables/useDebounce'
+import { useRoute } from 'vue-router'
 
 const { books, loading, error, load } = useBooks()
 onMounted(load)
+const route = useRoute()
 
 const rawQuery = ref('')
 const query = useDebounce(rawQuery, 300)
-const category = ref('')
+const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
 const sort = ref('title')
 const page = ref(1)
 const favorites = useFavoritesStore()
@@ -35,6 +37,9 @@ const visible = computed(() =>
 )
 
 watch([query, category, sort], () => (page.value = 1))
+watch(() => route.query.category, (value) => {
+  category.value = typeof value === 'string' ? value : ''
+})
 </script>
 
 <template>

@@ -15,7 +15,8 @@
     "format": "prettier --write --experimental-cli src/",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "build:netlify": "npm run build && (storybook build -o dist/storybook || echo \"Storybook non construit : site publie sans\")"
+    "build:deploy": "npm run build && (storybook build -o dist/storybook || echo \"Storybook non construit : site publie sans\")",
+    "build:netlify": "npm run build:deploy"
   },
   "dependencies": {
     "pinia": "^4.0.3",

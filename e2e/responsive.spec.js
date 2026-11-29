@@ -8,7 +8,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
 ]
 
-const pages = ['/', '/catalogue', '/livres/3', '/favoris']
+const pages = ['/', '/catalogue', '/livres/3', '/lire/3', '/favoris', '/droits-et-sources']
 
 for (const viewport of viewports) {
   for (const path of pages) {
@@ -45,4 +45,32 @@ test('la modale de reservation capture puis restitue le focus', async ({ page })
   await expect(dialog).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(reserveButton).toBeFocused()
+})
+
+test('la fiche et le lecteur affichent le passage et sa source', async ({ page }) => {
+  await page.goto('/livres/3')
+  await expect(page.getByRole('heading', { name: 'Les Misérables', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Un extrait pour commencer' })).toBeVisible()
+  await page.getByRole('link', { name: 'Lire ou chercher un extrait' }).click()
+  await expect(page.getByRole('heading', { name: 'Chapitre I : Monsieur Myriel' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Lire le texte intégral sur Wikisource' })).toHaveAttribute(
+    'href',
+    'https://fr.wikisource.org/wiki/Les_Mis%C3%A9rables',
+  )
+})
+
+test('chaque livre du catalogue ouvre une fiche et des sources de lecture', async ({ page }) => {
+  const response = await page.request.get('/data/books.json')
+  const books = await response.json()
+
+  for (const book of books) {
+    await page.goto(`/livres/${book.id}`)
+    await expect(page.getByRole('heading', { name: book.title, level: 1 })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Lire ou chercher un extrait' })).toBeVisible()
+    const preview = page.getByRole('region', { name: 'Aperçu légal dans Biblio+' })
+    await expect(preview.getByRole('link', { name: 'Google Livres' })).toHaveAttribute(
+      'href',
+      new RegExp(encodeURIComponent(book.title)),
+    )
+  }
 })
