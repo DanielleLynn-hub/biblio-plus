@@ -14,11 +14,11 @@ watch(() => props.open, async (isOpen) => {
     previouslyFocused = document.activeElement
     await nextTick()
     dialog.value?.focus()
-  } else if (previouslyFocused) {
+  } else if (previouslyFocused?.isConnected) {
     previouslyFocused.focus()
     previouslyFocused = null
   }
-})
+}, { immediate: true })
 
 function onKeydown(event) {
   if (event.key === 'Escape') {
@@ -28,7 +28,7 @@ function onKeydown(event) {
   }
   if (event.key !== 'Tab' || !dialog.value) return
   const focusable = [...dialog.value.querySelectorAll(
-    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    'a[href]:not([aria-hidden="true"]), button:not([disabled]):not([hidden]), input:not([disabled]):not([hidden]), select:not([disabled]):not([hidden]), textarea:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])',
   )]
   if (!focusable.length) {
     event.preventDefault()
@@ -37,17 +37,24 @@ function onKeydown(event) {
   }
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
+  const activeIndex = focusable.indexOf(document.activeElement)
+  if (event.shiftKey && activeIndex <= 0) {
     event.preventDefault()
     last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
+  } else if (!event.shiftKey && activeIndex === -1) {
     event.preventDefault()
     first.focus()
+  } else if (!event.shiftKey && activeIndex === focusable.length - 1) {
+    event.preventDefault()
+    first.focus()
+  } else if (event.shiftKey && activeIndex === -1) {
+    event.preventDefault()
+    last.focus()
   }
 }
 
 onBeforeUnmount(() => {
-  if (previouslyFocused) previouslyFocused.focus()
+  if (previouslyFocused?.isConnected) previouslyFocused.focus()
 })
 </script>
 

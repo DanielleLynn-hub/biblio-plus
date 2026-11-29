@@ -1,0 +1,19 @@
+{
+  "name": "Biblio+ - Bibliotheque municipale",
+  "short_name": "Biblio+",
+  "description": "Catalogue et reservations de la bibliotheque municipale.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbeaf0",
+  "theme_color": "#2b1d3a",
+  "icons": [
+    {
+      "src": "/icons/biblio-plus.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

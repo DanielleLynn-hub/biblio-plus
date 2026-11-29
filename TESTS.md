@@ -13,9 +13,29 @@
 
 ## Résultats automatisés disponibles
 
-- Vitest : 10 tests passent sur 4 fichiers.
+- Vitest : 11 tests passent sur 5 fichiers.
 - Build de production : réussi avec Vite.
-- Playwright : configuration créée ; l’installation du navigateur Chromium n’a pas pu être téléchargée dans l’environnement à cause d’erreurs réseau vers `cdn.playwright.dev`.
+- Playwright : configuration créée ; l’installation locale du navigateur Chromium avait échoué à cause d’erreurs réseau vers `cdn.playwright.dev`. La CI GitHub Actions installe Chromium et exécute les tests à chaque push ou pull request sur `main`.
+
+## Vérification en local
+
+```sh
+npm run test:unit -- --run
+npx playwright install chromium
+npm run test:e2e -- --project=chromium
+npm run build
+npm run preview
+```
+
+Ouvrir ensuite l’adresse affichée par Vite Preview et tester les parcours. En cas d’échec de Playwright dû au téléchargement, relancer `npx playwright install chromium` depuis un réseau autorisant `cdn.playwright.dev`.
+
+## Core Web Vitals en production
+
+Sur le site HTTPS, ouvrir les outils de développement puis l’onglet Console. Parcourir le site et interagir, puis relever LCP, INP et CLS, ainsi que leur appréciation. Seuils « bons » : LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1. Ces valeurs émises par `web-vitals` sont celles de la visite courante ; elles ne sont pas transmises à un serveur. Utiliser PageSpeed Insights/CrUX pour les données agrégées réelles lorsque disponibles.
+
+| Date | URL / outil | LCP | INP | CLS |
+|---|---|---:|---:|---:|
+| À mesurer après déploiement | Site en ligne / Console et PageSpeed Insights | — | — | — |
 
 ## Améliorations mobiles proposées
 

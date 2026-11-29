@@ -16,6 +16,8 @@ Site de la bibliothèque municipale Biblio+ (Vue 3 + Vite) : catalogue, recherch
 - Favoris et réservations gérés avec Pinia et persistés dans `localStorage`.
 - Carrousel accessible, menu Services clavier/tactile, recherche temporisée et modale de réservation.
 - Interface mobile-first avec menu burger et grille responsive de 1, 2 ou 4 colonnes.
+- Installation PWA avec manifeste et cache hors ligne de l’application.
+- Mesure locale des Core Web Vitals (LCP, INP, CLS) dans la console du navigateur en production.
 - Thème clair / sombre au choix de l'utilisateur (bouton dans l'en-tête, choix mémorisé ; par défaut, celui du navigateur).
 - Recherche complémentaire dans l'API publique [Open Library](https://openlibrary.org/dev/docs/api/search) depuis le catalogue (dès 3 lettres).
 - États de chargement (squelette), d'erreur (avec « Réessayer ») et de résultat vide.
@@ -29,6 +31,7 @@ npm run dev              # serveur de développement : http://localhost:5173
 npm run build            # version de production dans dist/
 npm run preview          # prévisualiser la version de production
 npm run test:unit        # tests unitaires (Vitest)
+npm run test:e2e         # tests responsive (Playwright ; Chromium requis)
 npm run lint             # ESLint + Oxlint
 npm run storybook        # documentation des composants : http://localhost:6006
 npm run build:netlify    # site + Storybook (dist/storybook), comme sur Netlify
@@ -71,3 +74,7 @@ Résultats des audits (Lighthouse mobile, axe DevTools) et corrections réalisé
 ## Déploiement
 
 Le site est redéployé automatiquement par Netlify à chaque `git push` sur `main`. Le fichier `public/_redirects` redirige toutes les URL vers `index.html` pour que `/catalogue` ou `/livres/3` fonctionnent en accès direct.
+
+La PWA se teste sur la version de production (`npm run build`, puis `npm run preview`) ou sur le site HTTPS. La première visite met en cache l’application ; les pages déjà chargées restent disponibles hors ligne. Les tests unitaires et Playwright sont aussi lancés par GitHub Actions lors d’un push ou d’une pull request sur `main` (`.github/workflows/ci.yml`).
+
+En production, ouvrir les outils de développement > Console, naviguer sur plusieurs pages puis interagir avec le site : les mesures LCP, INP et CLS et leur appréciation (`good`, `needs-improvement`, `poor`) s’y affichent. Pour une mesure agrégée d’utilisateurs réels, utiliser PageSpeed Insights/CrUX lorsque le site dispose de données suffisantes ; les mesures de console sont locales à la visite et ne sont pas envoyées à un service tiers.
