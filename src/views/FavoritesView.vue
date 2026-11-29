@@ -1,14 +1,14 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import { useBooks } from '@/composables/useBooks'
-import { useFavorites } from '@/composables/useFavorites'
+import { useFavoritesStore } from '@/stores/favorites'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BaseButton from '@/components/BaseButton.vue'
 
 const { books, loading, error, load } = useBooks()
-const { favorites, toggle } = useFavorites()
-const favoriteBooks = computed(() => books.value.filter((b) => favorites.value.includes(b.id)))
+const favorites = useFavoritesStore()
+const favoriteBooks = computed(() => books.value.filter((b) => favorites.has(b.id)))
 
 onMounted(load)
 </script>
@@ -27,7 +27,7 @@ onMounted(load)
     </div>
     <div v-else>
       <h2 class="sr-only">Livres favoris</h2>
-      <BookList :books="favoriteBooks" :favorites="favorites" @toggle-favorite="toggle" />
+      <BookList :books="favoriteBooks" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
     </div>
   </div>
 </template>

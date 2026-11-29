@@ -1,20 +1,22 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useBooks } from '@/composables/useBooks'
-import { useFavorites } from '@/composables/useFavorites'
+import { useFavoritesStore } from '@/stores/favorites'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import OpenLibraryResults from '@/components/OpenLibraryResults.vue'
+import { useDebounce } from '@/composables/useDebounce'
 
 const { books, loading, error, load } = useBooks()
 onMounted(load)
 
-const query = ref('')
+const rawQuery = ref('')
+const query = useDebounce(rawQuery, 300)
 const category = ref('')
 const sort = ref('title')
 const page = ref(1)
-const { favorites, toggle: toggleFavorite } = useFavorites()
+const favorites = useFavoritesStore()
 const PER_PAGE = 8
 
 const categories = computed(() => [...new Set(books.value.map((b) => b.category))])
@@ -42,7 +44,7 @@ watch([query, category, sort], () => (page.value = 1))
     <div class="catalogue__controls">
       <div class="field">
         <label for="search">Rechercher</label>
-        <input id="search" v-model="query" type="search" placeholder="Titre, auteur…" />
+        <input id="search" v-model="rawQuery" type="search" placeholder="Titre, auteur…" />
       </div>
       <div class="field">
         <label for="category">Catégorie</label>
@@ -69,7 +71,7 @@ watch([query, category, sort], () => (page.value = 1))
     <p v-else-if="!filtered.length" role="status">Aucun résultat.</p>
     <template v-else>
       <h2 class="sr-only">Résultats</h2>
-      <BookList :books="visible" :favorites="favorites" @toggle-favorite="toggleFavorite" />
+      <BookList :books="visible" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
       <nav class="catalogue__pagination" aria-label="Pagination">
         <BaseButton variant="ghost" :disabled="page === 1" @click="page--">Précédent</BaseButton>
         <span>Page {{ page }} / {{ pageCount }}</span>

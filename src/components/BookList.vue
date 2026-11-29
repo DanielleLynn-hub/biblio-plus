@@ -18,5 +18,11 @@ defineEmits(['toggle-favorite'])
 
 <style scoped>
 .book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+  grid-template-columns: 1fr; }
+@media (min-width: 40em) {
+  .book-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 64em) {
+  .book-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 </style>

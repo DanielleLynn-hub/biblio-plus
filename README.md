@@ -13,6 +13,9 @@ Site de la bibliothèque municipale Biblio+ (Vue 3 + Vite) : catalogue, recherch
 - Accueil avec recherche et « coups de cœur », catalogue avec recherche, filtre par catégorie, tri et pagination.
 - Fiche détaillée d'un livre (`/livres/:id`), page 404, formulaire de contact validé et accessible.
 - Favoris conservés dans le navigateur, avec compteur dans le menu (`/favoris`).
+- Favoris et réservations gérés avec Pinia et persistés dans `localStorage`.
+- Carrousel accessible, menu Services clavier/tactile, recherche temporisée et modale de réservation.
+- Interface mobile-first avec menu burger et grille responsive de 1, 2 ou 4 colonnes.
 - Thème clair / sombre au choix de l'utilisateur (bouton dans l'en-tête, choix mémorisé ; par défaut, celui du navigateur).
 - Recherche complémentaire dans l'API publique [Open Library](https://openlibrary.org/dev/docs/api/search) depuis le catalogue (dès 3 lettres).
 - États de chargement (squelette), d'erreur (avec « Réessayer ») et de résultat vide.

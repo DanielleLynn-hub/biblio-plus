@@ -1,14 +1,15 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useBooks } from '@/composables/useBooks'
-import { useFavorites } from '@/composables/useFavorites'
+import { useFavoritesStore } from '@/stores/favorites'
 import SearchBar from '@/components/SearchBar.vue'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
+import BookCarousel from '@/components/BookCarousel.vue'
 
 const { books, loading, error, load } = useBooks()
 const query = ref('')
-const { favorites, toggle: toggleFavorite } = useFavorites()
+const favorites = useFavoritesStore()
 
 const featured = computed(() =>
   books.value
@@ -34,7 +35,7 @@ onMounted(load)
       <button type="button" @click="load">Réessayer</button>
     </div>
     <p v-else-if="!featured.length">Aucun résultat.</p>
-    <BookList v-else :books="featured" :favorites="favorites" @toggle-favorite="toggleFavorite" />
+    <BookCarousel v-else :items="featured" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
   </section>
 </template>
 
