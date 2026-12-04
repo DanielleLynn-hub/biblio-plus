@@ -18,7 +18,7 @@ describe('BookCard', () => {
       props: { book },
       global: {
         stubs: {
-          RouterLink: { props: ['to'], template: '<a :href="to?.params?.id ? `/livres/${to.params.id}` : \'/\'\"><slot /></a>' },
+          RouterLink: { props: ['to'], template: '<a :href="to?.params?.id ? `/livres/${to.params.id}` : \'/\'"><slot /></a>' },
         },
       },
     })

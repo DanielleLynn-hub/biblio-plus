@@ -36,7 +36,7 @@ test('le menu mobile est aligné avec la marque et se ferme après navigation', 
   await expect(navigation).toBeHidden()
   const headerBox = await header.boundingBox()
   const actionsBox = await actions.boundingBox()
-  expect(actionsBox.x).toBeGreaterThan(headerBox.x + headerBox.width / 2)
+  expect(actionsBox.x + actionsBox.width).toBeGreaterThan(headerBox.x + headerBox.width - 40)
 
   await menuButton.click()
   await expect(navigation).toBeVisible()
@@ -44,6 +44,27 @@ test('le menu mobile est aligné avec la marque et se ferme après navigation', 
   await expect(navigation).toBeHidden()
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
 })
+
+for (const width of [900, 1440]) {
+  test(`chaque lien de la navigation ouvre sa page - ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
+    await expect(navigation).toBeVisible()
+    const targets = [
+      ['Catalogue', '/catalogue', /Catalogue/],
+      ['Ma bibliothèque', '/ma-bibliotheque', /Ma bibliothèque/],
+      ['Infos pratiques', '/contact', /contact|Contact|Nous/],
+      ['Accueil', '/', /prochaine lecture/],
+    ]
+    for (const [label, path, heading] of targets) {
+      await navigation.getByRole('link', { name: new RegExp('^' + label) }).click()
+      await expect(page).toHaveURL(new RegExp(path.replace('/', '\\/') + '$'))
+      await expect(page.locator('h1').first()).toContainText(heading)
+      await expect(navigation.getByRole('link', { name: new RegExp('^' + label) })).toHaveAttribute('aria-current', 'page')
+    }
+  })
+}
 
 test('la palette historique se combine avec le thème sombre et reste mémorisée', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })

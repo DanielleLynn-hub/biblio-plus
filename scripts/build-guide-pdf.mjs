@@ -2,7 +2,7 @@
 // Convertisseur Markdown volontairement minimal (titres, paragraphes, listes, cases à cocher, tableaux,
 // blocs de code, citations, gras, italique, code en ligne, liens) puis impression PDF avec Chromium
 // (Playwright, déjà installé pour les tests). Usage : npm run docs:pdf
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
@@ -14,13 +14,13 @@ const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 function inline(text) {
   const codes = []
-  let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => `\u0000${codes.push(code) - 1}\u0000`)
+  let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => `${codes.push(code) - 1}`)
   html = html
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2">$2</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<em>$2</em>')
-  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`)
+  return html.replace(/(\d+)/g, (_, i) => `<code>${codes[i]}</code>`)
 }
 
 function markdownToHtml(markdown) {

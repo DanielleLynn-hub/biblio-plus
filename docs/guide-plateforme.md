@@ -120,9 +120,8 @@ biblio-plus/
 │   │   ├── tokens.css            # jetons de design : couleurs, espacements, rayons, ombres, thèmes
 │   │   └── base.css              # styles globaux : typographie, focus, champs, mouvement réduit
 │   ├── components/               # composants réutilisables (+ *.stories.js pour Storybook)
-│   │   ├── AppHeader.vue         # en-tête collant, menu burger, badge favoris
+│   │   ├── AppHeader.vue         # en-tête collant, navigation à plat (4 liens), bouton « Menu » sous 52em
 │   │   ├── AppFooter.vue         # pied de page
-│   │   ├── NavDropdown.vue       # menu « Services » (survol, clic, Échap)
 │   │   ├── ThemeToggle.vue       # boutons thème clair/sombre et palette
 │   │   ├── BaseButton.vue        # bouton ou lien selon la prop « to »
 │   │   ├── BaseIcon.vue          # jeu d'icônes SVG (étoile, flèches, thème, menu, pause…)
@@ -516,7 +515,6 @@ Résultat attendu : *boutons, liens et contours de focus changent tous en même 
 | `BookListSkeleton` | `count` | — | Squelette pendant le chargement |
 | `BookCarousel` | `items`, `favorites`, `interval` | `toggle-favorite` | Carrousel des coups de cœur |
 | `BaseModal` | `open`, `title` | `close` | Fenêtre modale accessible |
-| `NavDropdown` | — | — | Menu « Services » |
 | `SearchBar` | `v-model` | `search` | Recherche de l’accueil |
 | `ThemeToggle` | — | — | Thème et palette |
 | `BookPreview` | `book` | — | Aperçu officiel et éditions |
@@ -1294,14 +1292,27 @@ autour de la boîte de l’image.
   object-fit: contain; object-position: center; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .22)); }
 ```
 
-**En-tête responsive.** Sous 64 em, la navigation se replie derrière un bouton burger. Sous 40 rem, ce
-bouton n’affiche plus que son icône : son libellé reste lisible par les lecteurs d’écran, et le logo
-garde sa place. Le menu se ferme automatiquement après une navigation.
+**En-tête responsive.** La navigation est à plat : quatre liens (Accueil, Catalogue, Ma bibliothèque,
+Infos pratiques), sans sous-menu. À partir de 52 em, ils sont tous visibles en permanence ; en dessous,
+un bouton libellé « Menu » les affiche. Le lien de la page courante porte `aria-current="page"`. Le menu
+se ferme après une navigation ou avec la touche Échap.
 
 ```js
 // src/components/AppHeader.vue
+const links = [
+  { to: '/', label: 'Accueil', exact: true },
+  { to: '/catalogue', label: 'Catalogue' },
+  { to: '/ma-bibliotheque', label: 'Ma bibliothèque', badge: true },
+  { to: '/contact', label: 'Infos pratiques' },
+]
+function isActive(link) {
+  return link.exact ? route.path === link.to : route.path.startsWith(link.to)
+}
 watch(() => route.fullPath, () => { menuOpen.value = false })
 ```
+
+> Un ancien menu déroulant « Services » s’ouvrait au survol puis se refermait au clic (les deux
+> événements s’annulaient) : il a été supprimé au profit de liens directs.
 
 **Zones tactiles.** Tous les boutons et liens d’action mesurent au moins 44 × 44 px.
 
