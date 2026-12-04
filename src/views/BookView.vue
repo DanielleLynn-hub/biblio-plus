@@ -11,17 +11,56 @@ import BaseButton from '@/components/BaseButton.vue'
 import BookList from '@/components/BookList.vue'
 import BookPreview from '@/components/BookPreview.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
+import StarRating from '@/components/StarRating.vue'
+import ShelfSelector from '@/components/ShelfSelector.vue'
+import ShareButton from '@/components/ShareButton.vue'
+import { useLibraryStore } from '@/stores/library'
 
 const props = defineProps({ id: { type: String, default: '' } })
 const router = useRouter()
 const { books, loading, load } = useBooks()
 const favorites = useFavoritesStore()
 const reservations = useReservationsStore()
+const library = useLibraryStore()
 const book = computed(() => books.value.find((b) => b.id === Number(props.id)))
 const rights = computed(() => book.value ? getBookRights(book.value) : null)
 const relatedBooks = computed(() => books.value
   .filter((item) => item.category === book.value?.category && item.id !== book.value?.id)
   .slice(0, 4))
+const myEntry = computed(() => book.value ? library.entry(book.value.id) : null)
+
+// Avis du lecteur : note et texte, publiés ensemble ; « Modifier » rouvre le formulaire pré-rempli.
+const REVIEW_MAX = 1500
+const editingReview = ref(false)
+const draftRating = ref(0)
+const draftReview = ref('')
+const reviewError = ref('')
+const hasReview = computed(() => Boolean(myEntry.value?.review || myEntry.value?.rating))
+const reviewDate = computed(() => myEntry.value?.reviewedAt || myEntry.value?.updatedAt
+  ? new Date(myEntry.value.reviewedAt || myEntry.value.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  : '')
+
+function startReview() {
+  draftRating.value = myEntry.value?.rating ?? 0
+  draftReview.value = myEntry.value?.review ?? ''
+  reviewError.value = ''
+  editingReview.value = true
+}
+function publishReview() {
+  if (!draftRating.value && !draftReview.value.trim()) {
+    reviewError.value = 'Choisissez une note ou écrivez quelques mots.'
+    return
+  }
+  library.rate(book.value.id, draftRating.value)
+  library.saveReview(book.value.id, draftReview.value)
+  editingReview.value = false
+}
+function deleteReview() {
+  library.rate(book.value.id, 0)
+  library.saveReview(book.value.id, '')
+  editingReview.value = false
+}
+
 const reservationOpen = ref(false)
 const confirmedDate = ref('')
 const confirmed = ref(false)
@@ -103,16 +142,10 @@ onMounted(async () => {
         <div class="book__details">
           <h1>{{ book.title }}</h1>
           <p class="book__author">de {{ book.author }}</p>
-          <dl class="book__metadata">
-            <div><dt>Cote</dt><dd><span class="cote">{{ callNumber(book) }}</span></dd></div>
-            <div><dt>Catégorie</dt><dd>{{ book.category }}</dd></div>
-            <div><dt>Année</dt><dd>{{ book.year }}</dd></div>
-            <div><dt>Édition</dt><dd>{{ rights.content?.edition || 'Non renseignée' }}</dd></div>
-            <div class="book__metadata-wide">
-              <dt>Repère dans le livre</dt>
-              <dd>{{ rights.content?.locator || 'À relever dans l’édition consultée' }}</dd>
-            </div>
-          </dl>
+          <p class="book__rating-line">
+            <StarRating :model-value="myEntry?.rating ?? 0" readonly :size="18" />
+            <a href="#avis">{{ hasReview ? 'Voir votre avis' : 'Donner votre avis' }}</a>
+          </p>
           <p class="book__summary">{{ book.summary }}</p>
           <p class="book__status" :class="{ 'book__status--off': !book.available }">
             <span class="book__status-dot" aria-hidden="true"></span>
@@ -122,26 +155,33 @@ onMounted(async () => {
             <RouterLink class="book__button" :to="{ name: 'reader', params: { id: book.id } }">
               Découvrir la lecture
             </RouterLink>
-            <BaseButton
-              type="button"
-              :disabled="!book.available"
-              @click="openReservation"
-            >
+            <BaseButton type="button" :disabled="!book.available" @click="openReservation">
               Demander un retrait
             </BaseButton>
-            <BaseButton
-              variant="ghost"
-              type="button"
-              :aria-pressed="favorites.has(book.id)"
-              @click="favorites.toggle(book.id)"
-            >
-              <span class="book__fav-label"><BaseIcon name="star" :size="18" :filled="favorites.has(book.id)" />
-                {{ favorites.has(book.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}</span>
+            <BaseButton variant="ghost" type="button" :aria-pressed="favorites.has(book.id)"
+              @click="favorites.toggle(book.id)">
+              <BaseIcon name="star" :size="18" :filled="favorites.has(book.id)" />
+              {{ favorites.has(book.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
             </BaseButton>
+            <ShareButton :title="book.title" :text="`${book.title}, de ${book.author}`" />
+          </div>
+          <div class="book__shelf">
+            <span class="book__shelf-label">Ma bibliothèque</span>
+            <ShelfSelector :book-id="book.id" />
+            <span v-if="myEntry?.status === 'reading'" class="book__progress">
+              <span class="book__progress-bar" aria-hidden="true"><span :style="{ width: myEntry.progress + '%' }"></span></span>
+              {{ myEntry.progress }} % lu
+            </span>
           </div>
           <p v-if="confirmed" class="book__confirmation" role="status">
             Demande de retrait enregistrée pour le {{ confirmedDate }}. Présentez-vous à l’accueil avec votre carte de lecteur.
           </p>
+          <dl class="book__metadata">
+            <div><dt>Cote</dt><dd><span class="cote">{{ callNumber(book) }}</span></dd></div>
+            <div><dt>Catégorie</dt><dd>{{ book.category }}</dd></div>
+            <div><dt>Parution</dt><dd>{{ book.year }}</dd></div>
+            <div v-if="rights.content"><dt>Édition</dt><dd>{{ rights.content.edition }}</dd></div>
+          </dl>
         </div>
       </article>
 
@@ -159,6 +199,37 @@ onMounted(async () => {
         <p class="book__question"><strong>Une question à emporter</strong>{{ rights.guide.question }}</p>
       </section>
 
+      <section id="avis" class="book__review" aria-labelledby="review-title">
+        <h2 id="review-title">Votre avis</h2>
+        <article v-if="hasReview && !editingReview" class="review-card">
+          <StarRating :model-value="myEntry.rating" readonly :size="20" />
+          <p v-if="myEntry.review" class="review-card__text">{{ myEntry.review }}</p>
+          <p class="review-card__date">Publié le {{ reviewDate }}</p>
+          <div class="review-card__actions">
+            <button type="button" class="link-button" @click="startReview">Modifier</button>
+            <button type="button" class="link-button link-button--danger" @click="deleteReview">Supprimer</button>
+          </div>
+        </article>
+        <button v-else-if="!editingReview" type="button" class="book__review-start" @click="startReview">
+          <StarRating :model-value="0" readonly :size="22" />
+          <span>Notez ce livre et partagez votre avis</span>
+        </button>
+        <form v-else class="review-form" novalidate @submit.prevent="publishReview">
+          <StarRating v-model="draftRating" label="Votre note" :size="24" />
+          <div class="field">
+            <label for="review-text">Votre avis <span class="review-form__optional">(facultatif)</span></label>
+            <textarea id="review-text" v-model="draftReview" rows="4" :maxlength="REVIEW_MAX"
+              placeholder="Qu’avez-vous pensé de ce livre ?"></textarea>
+            <span class="review-form__count">{{ draftReview.length }} / {{ REVIEW_MAX }}</span>
+          </div>
+          <p v-if="reviewError" class="field__error" role="alert">{{ reviewError }}</p>
+          <div class="review-form__actions">
+            <BaseButton type="submit">Publier mon avis</BaseButton>
+            <BaseButton variant="ghost" type="button" @click="editingReview = false">Annuler</BaseButton>
+          </div>
+        </form>
+      </section>
+
       <section class="book__excerpt" aria-labelledby="excerpt-title">
         <h2 id="excerpt-title">{{ rights.content ? 'Premières lignes' : 'Feuilleter un extrait' }}</h2>
         <blockquote v-if="rights.content">
@@ -166,7 +237,7 @@ onMounted(async () => {
           <footer>{{ rights.content.locator }}</footer>
         </blockquote>
         <p v-if="rights.content" class="book__source">
-          Source de l’extrait :
+          Source :
           <a :href="rights.content.sourceUrl" target="_blank" rel="noopener noreferrer">
             {{ rights.content.sourceName }}
           </a>
@@ -187,13 +258,6 @@ onMounted(async () => {
         <RouterLink v-else class="book__text-link" :to="{ name: 'reader', params: { id: book.id } }">
           Voir les sources de lecture
         </RouterLink>
-      </section>
-
-      <section class="book__rights" aria-labelledby="rights-title">
-        <h2 id="rights-title">Droits et crédits</h2>
-        <p><strong>Texte :</strong> {{ rights.text }}</p>
-        <p><strong>Image :</strong> {{ rights.cover }}</p>
-        <RouterLink to="/droits-et-sources">Voir les droits et sources du catalogue</RouterLink>
       </section>
 
       <section v-if="relatedBooks.length" class="book__related" aria-labelledby="related-title">
@@ -237,10 +301,9 @@ onMounted(async () => {
 .book__details h1 { margin: 0; font-family: var(--font-book); font-weight: 600; letter-spacing: 0; }
 .book__author { color: var(--color-muted); font-size: var(--fs-300); }
 .book__metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: var(--space-4); padding: var(--space-4) 0; border-block: 1px solid var(--color-border); }
+  gap: var(--space-4); margin: var(--space-4) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--color-border); }
 .book__metadata dt { color: var(--color-muted); font-size: .85rem; }
 .book__metadata dd { margin: 0; font-weight: 600; }
-.book__metadata-wide { grid-column: 1 / -1; }
 .book__summary { max-width: 46rem; font-size: 1.05rem; }
 .book__status { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 0;
   color: var(--color-success); font-weight: 600; }
@@ -250,9 +313,35 @@ onMounted(async () => {
 .book__button { display: inline-flex; min-height: 44px; align-items: center; padding: var(--space-2) var(--space-6);
   border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast);
   font-weight: 700; text-decoration: none; }
-.book__fav-label { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.book__rating-line { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0 0; }
+.book__rating-line a { font-size: .9rem; font-weight: 600; }
+.book__shelf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-4); }
+.book__shelf-label { color: var(--color-muted); font-size: .9rem; font-weight: 600; }
+.book__progress { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); font-size: .9rem; }
+.book__progress-bar { display: block; width: 6rem; height: 6px; overflow: hidden; border-radius: 999px; background: var(--color-tint); }
+.book__progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-chart); }
+.book__review { margin-top: var(--space-6); padding: clamp(var(--space-4), 5vw, var(--space-6));
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); scroll-margin-top: 5rem; }
+.book__review h2 { margin-top: 0; }
+.book__review-start { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4);
+  border: 1px dashed var(--color-border); border-radius: var(--radius); background: transparent; color: var(--color-text);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.book__review-start:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.review-card { display: grid; gap: var(--space-2); }
+.review-card__text { max-width: 60ch; margin: 0; font-size: 1.05rem; line-height: 1.6; white-space: pre-line; }
+.review-card__date { margin: 0; color: var(--color-muted); font-size: .85rem; }
+.review-card__actions { display: flex; gap: var(--space-4); }
+.link-button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-button--danger { color: var(--color-danger); }
+.review-form { display: grid; gap: var(--space-3); max-width: 44rem; }
+.review-form .field { margin: 0; }
+.review-form__optional { color: var(--color-muted); font-weight: 400; }
+.review-form__count { justify-self: end; color: var(--color-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.review-form__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .book__confirmation { color: var(--color-success); font-weight: 700; }
-.book__guide, .book__excerpt, .book__rights, .book__official-preview { margin-top: var(--space-6);
+.book__guide, .book__excerpt, .book__official-preview { margin-top: var(--space-6);
   padding: clamp(var(--space-4), 5vw, var(--space-6));
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
 .book__guide h2 { margin: 0 0 var(--space-3); }
@@ -274,7 +363,6 @@ onMounted(async () => {
 .book__sources { padding-left: var(--space-6); }
 .book__sources li { margin-block: var(--space-2); }
 .book__text-link { font-weight: 700; }
-.book__rights p { overflow-wrap: anywhere; }
 .book__related { margin-top: var(--space-8); }
 .book__related > div { margin-bottom: var(--space-4); }
 .reservation-form { max-width: 30rem; }

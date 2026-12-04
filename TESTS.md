@@ -6,8 +6,8 @@ Dernière exécution : 4 décembre 2026, Chromium (Playwright 1.65), build de pr
 
 | Suite | Commande | Résultat |
 |---|---|---|
-| Tests unitaires (Vitest) | `npm run test:unit -- --run` | 11 fichiers, **37 tests réussis** |
-| Tests navigateur (Playwright) | `npm run test:e2e -- --project=chromium` | **48 tests réussis** |
+| Tests unitaires (Vitest) | `npm run test:unit -- --run` | 12 fichiers, **44 tests réussis** |
+| Tests navigateur (Playwright) | `npm run test:e2e -- --project=chromium` | **52 tests réussis** |
 | Analyse statique | `npm run lint` | Aucune erreur |
 | Build | `npm run build` | Réussi |
 

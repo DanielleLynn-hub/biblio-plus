@@ -3,6 +3,13 @@ import { ref, computed } from 'vue'
 const STORAGE_KEY = 'biblio-plus:theme'
 const PALETTE_STORAGE_KEY = 'biblio-plus:palette'
 
+export const PALETTES = [
+  { value: 'forest', label: 'Forêt' },
+  { value: 'classic', label: 'Classique' },
+  { value: 'rose', label: 'Rose' },
+]
+const isPalette = (value) => PALETTES.some((palette) => palette.value === value)
+
 function systemTheme() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -19,7 +26,8 @@ function initialTheme() {
 
 function initialPalette() {
   try {
-    return localStorage.getItem(PALETTE_STORAGE_KEY) === 'rose' ? 'rose' : 'forest'
+    const stored = localStorage.getItem(PALETTE_STORAGE_KEY)
+    return isPalette(stored) ? stored : 'forest'
   } catch (error) {
     console.warn('Impossible de lire la préférence de palette :', error)
     return 'forest'
@@ -50,8 +58,10 @@ export function useTheme() {
     }
   }
 
-  function togglePalette() {
-    palette.value = isRose.value ? 'forest' : 'rose'
+  /** Choisit une palette parmi PALETTES ; une valeur inconnue est ignorée. */
+  function setPalette(value) {
+    if (!isPalette(value)) return
+    palette.value = value
     apply(theme.value, palette.value)
     try {
       localStorage.setItem(PALETTE_STORAGE_KEY, palette.value)
@@ -60,5 +70,5 @@ export function useTheme() {
     }
   }
 
-  return { theme, isDark, palette, isRose, toggle, togglePalette }
+  return { theme, isDark, palette, isRose, toggle, setPalette }
 }

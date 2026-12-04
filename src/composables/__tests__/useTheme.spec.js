@@ -1,33 +1,38 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useTheme } from '../useTheme'
+import { useTheme, PALETTES } from '../useTheme'
 
-const { theme, palette, isDark, isRose, toggle, togglePalette } = useTheme()
+const { theme, palette, isDark, toggle, setPalette } = useTheme()
 
 describe('useTheme', () => {
   beforeEach(() => {
     localStorage.clear()
     if (isDark.value) toggle()
-    if (isRose.value) togglePalette()
+    setPalette('forest')
   })
 
-  it('switches to the original rose and lavender palette and persists the choice', () => {
-    togglePalette()
+  it('propose trois palettes, Forêt par défaut', () => {
+    expect(PALETTES.map((item) => item.value)).toEqual(['forest', 'classic', 'rose'])
+    expect(palette.value).toBe('forest')
+  })
+
+  it('applique et mémorise la palette choisie', () => {
+    setPalette('rose')
 
     expect(palette.value).toBe('rose')
-    expect(isRose.value).toBe(true)
     expect(document.documentElement.dataset.palette).toBe('rose')
     expect(localStorage.getItem('biblio-plus:palette')).toBe('rose')
   })
 
-  it('keeps the selected palette when the light or dark mode changes', () => {
-    togglePalette()
+  it('ignore une palette inconnue', () => {
+    setPalette('n-importe-quoi')
+    expect(palette.value).toBe('forest')
+  })
+
+  it('garde la palette quand le mode clair ou sombre change', () => {
+    setPalette('classic')
     toggle()
 
     expect(theme.value).toBe('dark')
-    expect(isDark.value).toBe(true)
-    expect(document.documentElement.dataset).toMatchObject({
-      theme: 'dark',
-      palette: 'rose',
-    })
+    expect(document.documentElement.dataset).toMatchObject({ theme: 'dark', palette: 'classic' })
   })
 })

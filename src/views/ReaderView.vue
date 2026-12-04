@@ -1,13 +1,17 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBooks } from '@/composables/useBooks'
 import BookPreview from '@/components/BookPreview.vue'
+import BaseIcon from '@/components/BaseIcon.vue'
+import { useLibraryStore } from '@/stores/library'
 import { bookContent, bookGuides, getReadingSources, readingProgressKey } from '@/data/bookContent'
 
 const props = defineProps({ id: { type: String, default: '' } })
 const router = useRouter()
 const { books, loading, error, load } = useBooks()
+const library = useLibraryStore()
+const chapterTop = ref(null)
 const book = computed(() => books.value.find((item) => item.id === Number(props.id)))
 const content = computed(() => bookContent[Number(props.id)])
 const guide = computed(() => bookGuides[Number(props.id)])
@@ -28,9 +32,28 @@ const filteredChapters = computed(() => {
     ? chapters.value.filter((chapter) => chapter.label.toLocaleLowerCase().includes(query))
     : chapters.value
 })
+const percentRead = computed(() => chapters.value.length && selectedChapterIndex.value >= 0
+  ? Math.round(((selectedChapterIndex.value + 1) / chapters.value.length) * 100)
+  : 0)
+const nextChapter = computed(() => chapters.value[selectedChapterIndex.value + 1] ?? null)
+const previousChapter = computed(() => chapters.value[selectedChapterIndex.value - 1] ?? null)
+const finished = computed(() => library.entry(book.value?.id)?.status === 'read')
 let readingRequest = 0
 
+/** Reporte la position de lecture dans « Ma bibliothèque » (sans rétrograder un livre déjà terminé). */
+function trackProgress(chapter) {
+  if (!book.value || finished.value) return
+  const index = chapters.value.findIndex((item) => item.page === chapter.page)
+  if (index < 0) return
+  library.setProgress(book.value.id, Math.max(1, Math.round((index / chapters.value.length) * 100)))
+}
+
+function finishBook() {
+  library.setStatus(book.value.id, 'read')
+}
+
 function saveProgress(chapter) {
+  trackProgress(chapter)
   try {
     localStorage.setItem(readingProgressKey, JSON.stringify({
       bookId: book.value.id,
@@ -190,7 +213,7 @@ async function loadReading() {
   } catch (loadError) {
     if (requestId === readingRequest) {
       console.error('Impossible de charger la lecture depuis Wikisource :', loadError)
-      sourceError.value = 'Le texte libre n’a pas pu être chargé depuis Wikisource. Vérifie ta connexion et réessaie.'
+      sourceError.value = 'Le texte n’a pas pu être chargé depuis Wikisource. Vérifiez votre connexion et réessayez.'
     }
   } finally {
     if (requestId === readingRequest) loadingText.value = false
@@ -218,23 +241,21 @@ async function openChapter(page) {
   } catch (loadError) {
     if (requestId === readingRequest) {
       console.error('Impossible de charger le chapitre depuis Wikisource :', loadError)
-      sourceError.value = 'Ce chapitre n’a pas pu être chargé. Réessaie ou ouvre la source officielle.'
+      sourceError.value = 'Ce chapitre n’a pas pu être chargé. Réessayez ou ouvrez la source officielle.'
     }
   } finally {
     if (requestId === readingRequest) loadingText.value = false
   }
 }
 
-function moveChapter(direction) {
+/** Change de chapitre puis remonte en haut du nouveau texte : la lecture se fait toujours vers le bas. */
+async function moveChapter(direction) {
   const next = chapters.value[selectedChapterIndex.value + direction]
-  if (next) openChapter(next.page)
-}
-
-function openOfficialPreview() {
-  if (!previewDetails.value) return
-  previewDetails.value.open = true
-  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-  previewDetails.value.scrollIntoView({ behavior, block: 'center' })
+  if (!next) return
+  await openChapter(next.page)
+  await nextTick()
+  const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  chapterTop.value?.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
 }
 
 onMounted(async () => {
@@ -252,7 +273,7 @@ onMounted(async () => {
     <p v-if="loading" role="status">Chargement…</p>
     <div v-else-if="error" class="reader__error" role="alert">
       <p>{{ error }}</p>
-      <button type="button" @click="load">Réessayer</button>
+      <button type="button" class="reader__button" @click="load">Réessayer</button>
     </div>
     <article v-else-if="book" class="reader">
       <nav class="reader__breadcrumb" aria-label="Fil d’Ariane">
@@ -263,259 +284,217 @@ onMounted(async () => {
         <span>Lecture</span>
       </nav>
 
-      <header class="reader__book-heading">
-        <div>
-          <p class="reader__eyebrow">{{ content ? 'Œuvre du domaine public' : 'Aperçus autorisés' }}</p>
-          <h1>{{ book.title }}</h1>
-          <p class="reader__byline">Par <strong>{{ book.author }}</strong> <span>·</span> {{ book.category }}</p>
-          <p class="reader__summary">{{ book.summary }}</p>
-        </div>
+      <header class="reader__head">
         <img :src="book.cover" :alt="'Couverture de ' + book.title" width="200" height="300" />
+        <div>
+          <p class="reader__kind">{{ content ? 'Œuvre du domaine public' : 'Œuvre protégée : aperçus autorisés' }}</p>
+          <h1>{{ book.title }}</h1>
+          <p class="reader__byline">{{ book.author }}, {{ book.year }}</p>
+        </div>
       </header>
 
-      <div class="reader__layout">
-        <aside class="reader__sidebar">
-          <section class="reader__about" aria-labelledby="reader-about-title">
-            <p class="reader__eyebrow">Avant de lire</p>
-            <h2 id="reader-about-title">À propos du livre</h2>
+      <template v-if="content">
+        <!-- Barre de lecture : reste visible pendant le défilement -->
+        <div v-if="chapters.length" class="reader__bar">
+          <details class="reader__toc">
+            <summary>
+              <BaseIcon name="list" :size="18" />
+              Sommaire <span class="reader__chapter-count">{{ chapters.length }}</span>
+            </summary>
+            <div class="reader__toc-panel">
+              <label v-if="content.readingMode === 'table-of-contents'" class="reader__field" for="chapter-search">
+                Rechercher un chapitre
+                <input id="chapter-search" v-model="chapterSearch" type="search" placeholder="Titre du chapitre" />
+              </label>
+              <label class="reader__field" for="chapter-select">
+                Aller au chapitre
+                <select id="chapter-select" :value="selectedPage" :disabled="loadingText"
+                  @change="openChapter($event.target.value)">
+                  <option v-for="chapter in filteredChapters" :key="chapter.page" :value="chapter.page">
+                    {{ chapter.label }}
+                  </option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <div class="reader__meter" :aria-label="`Progression : ${percentRead} %`" role="img">
+            <span class="reader__meter-track"><span :style="{ width: percentRead + '%' }"></span></span>
+            <span class="reader__meter-value">{{ percentRead }} %</span>
+          </div>
+          <div class="reader__size">
+            <button type="button" aria-label="Diminuer la taille du texte"
+              :disabled="fontScale <= 0.9" @click="fontScale = Math.max(0.9, fontScale - 0.1)">A−</button>
+            <button type="button" aria-label="Augmenter la taille du texte"
+              :disabled="fontScale >= 1.5" @click="fontScale = Math.min(1.5, fontScale + 0.1)">A+</button>
+          </div>
+        </div>
+
+        <p v-if="loadingText" class="reader__status" role="status">Chargement du texte…</p>
+        <p v-if="sourceError" class="reader__error" role="alert">{{ sourceError }}</p>
+
+        <section v-if="activeChapter" ref="chapterTop" class="reader__chapter" aria-labelledby="reader-chapter-title">
+          <header class="reader__chapter-heading">
+            <p>{{ activeChapter.section }}</p>
+            <h2 id="reader-chapter-title">{{ activeChapter.title }}</h2>
+            <span>Chapitre {{ selectedChapterIndex + 1 }} sur {{ chapters.length }}</span>
+          </header>
+          <div class="reader__text" :style="{ '--reader-font-scale': fontScale }">
+            <p v-for="(paragraph, index) in activeChapter.paragraphs" :key="index">{{ paragraph }}</p>
+          </div>
+
+          <nav class="reader__next" aria-label="Suite de la lecture">
+            <button v-if="nextChapter" type="button" class="reader__next-button" :disabled="loadingText"
+              @click="moveChapter(1)">
+              <span>Chapitre suivant</span>
+              <strong>{{ nextChapter.title }}</strong>
+            </button>
+            <div v-else class="reader__end">
+              <p v-if="finished"><BaseIcon name="check" :size="18" /> Livre terminé. Il apparaît dans « Lus ».</p>
+              <button v-else type="button" class="reader__button" @click="finishBook">J’ai terminé ce livre</button>
+              <RouterLink :to="{ name: 'book', params: { id: book.id }, hash: '#avis' }">Donner mon avis</RouterLink>
+            </div>
+            <button v-if="previousChapter" type="button" class="reader__previous" :disabled="loadingText"
+              @click="moveChapter(-1)">
+              Chapitre précédent : {{ previousChapter.title }}
+            </button>
+          </nav>
+        </section>
+
+        <section v-else-if="!loadingText" class="reader__start-panel">
+          <h2>Lire {{ book.title }} en ligne</h2>
+          <p>{{ content.readingDescription }}</p>
+          <button type="button" class="reader__button" :disabled="loadingText" @click="loadReading">
+            Commencer la lecture
+          </button>
+          <div class="reader__about">
+            <h3>À propos du livre</h3>
             <p>{{ guide.pitch }}</p>
             <ul class="reader__themes">
               <li v-for="theme in guide.themes" :key="theme">{{ theme }}</li>
             </ul>
-            <p class="reader__question"><strong>À garder en tête</strong>{{ guide.question }}</p>
-          </section>
-
-          <section v-if="content" class="reader__contents" aria-labelledby="reader-contents-title">
-            <div class="reader__contents-heading">
-              <div>
-                <p class="reader__eyebrow">Édition libre</p>
-                <h2 id="reader-contents-title">Les chapitres</h2>
-              </div>
-              <span v-if="chapters.length" class="reader__chapter-count">{{ chapters.length }}</span>
-            </div>
-            <p class="reader__contents-note">{{ content.readingDescription }}</p>
-            <label v-if="chapters.length && content.readingMode === 'table-of-contents'"
-              class="reader__chapter-search" for="chapter-search">
-              Filtrer le sommaire
-              <input id="chapter-search" v-model="chapterSearch" type="search" placeholder="Nom du chapitre…" />
-            </label>
-            <label v-if="chapters.length" class="reader__chapter-select" for="chapter-select">
-              Choisir un chapitre
-              <select id="chapter-select" :value="selectedPage"
-                :disabled="loadingText" @change="openChapter($event.target.value)">
-                <option v-for="chapter in filteredChapters" :key="chapter.page" :value="chapter.page">
-                  {{ chapter.label }}
-                </option>
-              </select>
-            </label>
-            <button v-if="!chapters.length" class="reader__start" type="button"
-              :disabled="loadingText" @click="loadReading">
-              {{ loadingText ? 'Préparation du livre…' : 'Ouvrir les chapitres' }}
-            </button>
-            <p v-if="loadingText" class="reader__loading" role="status">
-              Chargement du sommaire et du chapitre…
-            </p>
-            <p v-if="sourceError" class="reader__source-error" role="alert">{{ sourceError }}</p>
-            <a class="reader__source-link" :href="content.fullTextUrl" target="_blank" rel="noopener noreferrer">
-              Consulter l’édition source sur Wikisource ↗
-            </a>
-          </section>
-
-          <section v-else class="reader__rights-note" aria-labelledby="reader-rights-title">
-            <p class="reader__eyebrow">Lecture autorisée</p>
-            <h2 id="reader-rights-title">Lire dans le respect des droits</h2>
-            <p>
-              Le texte intégral de cette œuvre est protégé. Biblio+ ne peut pas publier ses chapitres sans licence ;
-              les aperçus officiels accessibles sont proposés ci-dessous.
-            </p>
-            <RouterLink :to="{ name: 'book', params: { id: book.id } }">Voir la fiche et ses sources</RouterLink>
-            <ul class="reader__external-sources">
-              <li v-for="source in sources" :key="source.name">
-                <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>
-                — {{ source.description }}
-              </li>
-            </ul>
-          </section>
-
-          <details v-if="!content" id="official-preview" ref="previewDetails"
-            class="reader__official-preview" @toggle="previewOpen = $event.currentTarget.open">
-            <summary>Aperçu officiel et éditions</summary>
-            <BookPreview v-if="previewOpen" :book="book" />
-          </details>
-        </aside>
-
-        <section class="reader__stage" aria-label="Lecteur de livre">
-          <div class="reader__toolbar" aria-label="Options de lecture">
-            <span>Confort de lecture</span>
-            <div>
-              <button type="button" aria-label="Diminuer la taille du texte"
-                :disabled="fontScale <= 0.9" @click="fontScale = Math.max(0.9, fontScale - 0.1)">
-                A−
-              </button>
-              <button type="button" aria-label="Augmenter la taille du texte"
-                :disabled="fontScale >= 1.5" @click="fontScale = Math.min(1.5, fontScale + 0.1)">
-                A+
-              </button>
-            </div>
           </div>
-
-          <section v-if="activeChapter" class="reader__chapter" aria-labelledby="reader-chapter-title">
-            <header class="reader__chapter-heading">
-              <p>{{ activeChapter.section }}</p>
-              <h2 id="reader-chapter-title">{{ activeChapter.title }}</h2>
-              <span v-if="chapters.length">
-                Chapitre {{ selectedChapterIndex + 1 }} sur {{ chapters.length }}
-              </span>
-            </header>
-            <article class="reader__text" :style="{ '--reader-font-scale': fontScale }">
-              <p v-for="(paragraph, index) in activeChapter.paragraphs" :key="index">{{ paragraph }}</p>
-            </article>
-            <nav v-if="chapters.length > 1" class="reader__chapter-nav" aria-label="Navigation entre les chapitres">
-              <button type="button" :disabled="selectedChapterIndex <= 0" @click="moveChapter(-1)">
-                ← Précédent
-              </button>
-              <span>{{ selectedChapterIndex + 1 }} / {{ chapters.length }}</span>
-              <button type="button" :disabled="selectedChapterIndex >= chapters.length - 1"
-                @click="moveChapter(1)">
-                Suivant →
-              </button>
-            </nav>
-          </section>
-
-          <section v-else class="reader__welcome">
-            <h2>{{ content ? 'Lire ' + book.title + ' en ligne' : 'Consulter un extrait autorisé' }}</h2>
-            <p>{{ content ? content.readingDescription : guide.pitch }}</p>
-            <button v-if="content" class="reader__start" type="button"
-              :disabled="loadingText" @click="loadReading">
-              {{ loadingText ? 'Préparation du livre…' : 'Commencer la lecture' }}
-            </button>
-            <button v-else class="reader__start" type="button"
-              @click="openOfficialPreview">
-              Consulter les aperçus autorisés
-            </button>
-            <p v-if="!content" class="reader__rights-caption">
-              Un guide original est disponible ici ; le texte complet reste chez les sources qui en détiennent les droits.
-            </p>
-          </section>
         </section>
-      </div>
 
-      <footer class="reader__source">
-        <p v-if="content">{{ content.rights }}</p>
-        <p v-else>
-          {{ book.title }} est une œuvre protégée. Seuls les aperçus explicitement autorisés sont présentés.
-        </p>
-        <a v-if="content" :href="content.sourceUrl" target="_blank" rel="noopener noreferrer">
-          Vérifier la transcription et l’édition sur Wikisource ↗
-        </a>
-      </footer>
+        <footer class="reader__source">
+          <p>Texte établi d’après {{ content.sourceName }}.</p>
+          <a :href="content.fullTextUrl" target="_blank" rel="noopener noreferrer">
+            Consulter l’édition source sur Wikisource
+          </a>
+        </footer>
+      </template>
+
+      <section v-else class="reader__start-panel">
+        <h2>Feuilleter {{ book.title }}</h2>
+        <p>{{ guide.pitch }}</p>
+        <ul class="reader__themes">
+          <li v-for="theme in guide.themes" :key="theme">{{ theme }}</li>
+        </ul>
+        <p>Le texte intégral se lit chez les éditeurs et les plateformes qui en détiennent les droits :</p>
+        <ul class="reader__external-sources">
+          <li v-for="source in sources" :key="source.name">
+            <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>
+            — {{ source.description }}
+          </li>
+        </ul>
+        <details id="official-preview" ref="previewDetails" class="reader__official-preview"
+          @toggle="previewOpen = $event.currentTarget.open">
+          <summary>Aperçu officiel et éditions</summary>
+          <BookPreview v-if="previewOpen" :book="book" />
+        </details>
+      </section>
     </article>
   </div>
 </template>
 
 <style scoped>
-.reader-page { padding-block: var(--space-6) var(--space-8); }
-.reader { max-width: 80rem; margin-inline: auto; }
-.reader__breadcrumb { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4);
-  color: var(--color-muted); font-size: .82rem; }
-.reader__breadcrumb a { color: inherit; text-decoration: none; }
-.reader__breadcrumb a:hover { color: var(--color-primary); }
-.reader__book-heading { display: grid; grid-template-columns: minmax(0, 1fr) 8rem; align-items: center;
-  gap: var(--space-6); margin-bottom: var(--space-6); padding: clamp(var(--space-4), 4vw, var(--space-6));
-  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.reader__book-heading h1 { margin: 0 0 var(--space-2); font: 600 clamp(1.9rem, 3vw, 2.8rem)/1.15 var(--font-book); letter-spacing: 0; }
-.reader__book-heading img { width: 7rem; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 2px; box-shadow: var(--shadow-hover); }
-.reader__eyebrow { margin: 0 0 var(--space-2); color: var(--color-muted); font-size: .9rem; font-weight: 600; }
-.reader__byline { margin: 0; color: var(--color-muted); }
-.reader__byline span { padding-inline: var(--space-1); }
-.reader__summary { max-width: 45rem; margin: var(--space-3) 0 0; color: var(--color-text); }
-.reader__layout { display: grid; grid-template-columns: minmax(16rem, .68fr) minmax(0, 1.32fr);
-  align-items: start; gap: var(--space-4); }
-.reader__sidebar { display: grid; gap: var(--space-4); }
-.reader__about, .reader__contents, .reader__rights-note, .reader__official-preview {
-  padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius);
-  background: var(--color-surface); box-shadow: var(--shadow); }
-.reader__about h2, .reader__contents h2, .reader__rights-note h2 { margin: 0 0 var(--space-3); font-size: 1.35rem; }
-.reader__about > p:not(.reader__eyebrow) { color: var(--color-muted); font-size: .92rem; }
-.reader__themes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; padding: 0; list-style: none; }
-.reader__themes li { padding: .2rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius);
-  color: var(--color-primary); font-size: .75rem; font-weight: 700; }
-.reader__question { display: grid; gap: var(--space-1); margin: var(--space-4) 0 0; padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border); font-size: .9rem; }
-.reader__question strong { color: var(--color-text); font-size: .9rem; }
-.reader__contents-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-.reader__chapter-count { display: grid; min-width: 2rem; height: 2rem; place-items: center;
-  border-radius: 50%; background: var(--color-tint); color: var(--color-primary); font-size: .8rem; font-weight: 600; }
-.reader__contents-note, .reader__rights-note > p:not(.reader__eyebrow) { color: var(--color-muted); font-size: .85rem; }
-.reader__chapter-search, .reader__chapter-select { display: grid; gap: var(--space-1); margin-top: var(--space-3);
-  font-size: .8rem; font-weight: 700; }
-.reader__chapter-search input, .reader__chapter-select select { width: 100%; min-height: 44px;
-  padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius);
-  background: var(--color-bg); color: var(--color-text); font-size: .82rem; }
-.reader__start { display: inline-flex; min-height: 46px; align-items: center; justify-content: center;
-  margin-top: var(--space-3); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius);
-  background: var(--color-primary); color: var(--color-primary-contrast); font-weight: 600; cursor: pointer; }
-.reader__start:disabled { cursor: wait; opacity: .65; }
-.reader__loading, .reader__source-error { font-size: .82rem; }
-.reader__source-error { color: var(--color-danger); }
-.reader__source-link { display: inline-flex; min-height: 40px; align-items: center; margin-top: var(--space-2);
-  color: var(--color-primary); font-size: .8rem; font-weight: 700; text-decoration: none; }
-.reader__source-link:hover { text-decoration: underline; }
-.reader__rights-note > a { display: inline-flex; min-height: 40px; align-items: center; font-size: .85rem; font-weight: 700; }
-.reader__external-sources { padding-left: var(--space-4); color: var(--color-muted); font-size: .8rem; }
-.reader__external-sources li { margin-block: var(--space-2); }
-.reader__official-preview { padding: 0; }
-.reader__official-preview summary { min-height: 52px; display: flex; align-items: center; padding: var(--space-3) var(--space-4);
-  cursor: pointer; font-weight: 600; }
-.reader__official-preview summary::marker { color: var(--color-primary); }
-.reader__stage { min-width: 0; min-height: 40rem; overflow: hidden; border: 1px solid var(--color-border);
-  border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); }
-.reader__toolbar { display: flex; min-height: 58px; justify-content: space-between; align-items: center;
-  padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border);
-  color: var(--color-muted); font-size: .8rem; }
-.reader__toolbar > div { display: flex; gap: var(--space-2); }
-.reader__toolbar button { min-width: 42px; min-height: 42px; border: 1px solid var(--color-border);
-  border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); cursor: pointer; }
-.reader__toolbar button:disabled { opacity: .45; cursor: not-allowed; }
-.reader__chapter { padding: clamp(var(--space-4), 5vw, var(--space-8)); }
-.reader__chapter-heading { margin: var(--space-4) auto var(--space-6); text-align: center; }
+.reader { max-width: 46rem; margin-inline: auto; }
+.reader__breadcrumb { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-6); color: var(--color-muted);
+  font-size: .9rem; }
+.reader__head { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-4); align-items: center;
+  margin-bottom: var(--space-6); }
+.reader__head img { width: 100%; height: auto; border-radius: 3px; box-shadow: var(--shadow-hover); }
+.reader__kind { margin: 0 0 var(--space-1); color: var(--color-muted); font-size: .9rem; font-weight: 600; }
+.reader__head h1 { margin: 0; font: 600 clamp(1.8rem, 3vw, 2.6rem)/1.15 var(--font-book); letter-spacing: 0; }
+.reader__byline { margin: var(--space-1) 0 0; color: var(--color-muted); }
+
+.reader__bar { position: sticky; top: 64px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-3); margin: 0 calc(-1 * var(--space-4)) var(--space-6); padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.reader__toc { position: relative; }
+.reader__toc summary { display: inline-flex; min-height: 40px; align-items: center; gap: var(--space-2); padding: 0 var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius); font-weight: 600; cursor: pointer; list-style: none; }
+.reader__toc summary::-webkit-details-marker { display: none; }
+.reader__toc[open] summary { border-color: var(--color-primary); color: var(--color-primary); }
+.reader__chapter-count { min-width: 1.5rem; padding: 0 .35rem; border-radius: 999px; background: var(--color-tint);
+  color: var(--color-muted); font-size: .78rem; text-align: center; }
+.reader__toc-panel { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; display: grid; gap: var(--space-3);
+  width: min(26rem, 80vw); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-surface); box-shadow: var(--shadow-hover); }
+.reader__field { display: grid; gap: var(--space-1); font-size: .9rem; font-weight: 600; }
+.reader__field input, .reader__field select { width: 100%; min-height: 44px; padding: 0 var(--space-3); font: inherit; font-weight: 400;
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+.reader__meter { display: flex; flex: 1 1 8rem; align-items: center; gap: var(--space-2); min-width: 8rem; }
+.reader__meter-track { flex: 1 1 auto; height: 6px; overflow: hidden; border-radius: 999px; background: var(--color-tint); }
+.reader__meter-track span { display: block; height: 100%; border-radius: inherit; background: var(--color-chart); transition: width .3s ease; }
+.reader__meter-value { color: var(--color-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.reader__size { display: flex; gap: var(--space-1); }
+.reader__size button { min-width: 40px; min-height: 40px; border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; }
+.reader__size button:disabled { opacity: .45; cursor: not-allowed; }
+
+.reader__status { color: var(--color-muted); }
+.reader__error { padding: var(--space-3) var(--space-4); border-left: 4px solid var(--color-danger); background: var(--color-danger-bg); }
+
+.reader__chapter { scroll-margin-top: 140px; }
+.reader__chapter-heading { margin: var(--space-6) 0 var(--space-8); text-align: center; }
 .reader__chapter-heading p { margin: 0 0 var(--space-2); color: var(--color-muted); font-size: .9rem; }
-.reader__chapter-heading h2 { max-width: 25ch; margin: 0 auto var(--space-2); font-size: clamp(1.6rem, 3vw, 2.4rem); }
-.reader__chapter-heading span { color: var(--color-muted); font-size: .8rem; }
-.reader__text { max-width: 43rem; margin: 0 auto; font-family: var(--font-book);
-  font-size: calc(1.15rem * var(--reader-font-scale)); line-height: 1.95; }
-.reader__text p { margin: 0 0 1.25em; }
-.reader__text p + p { text-indent: 1.2em; }
-.reader__chapter-nav { display: flex; justify-content: space-between; align-items: center;
-  gap: var(--space-2); max-width: 43rem; margin: var(--space-8) auto 0; padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border); }
-.reader__chapter-nav button { min-height: 44px; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface);
-  color: var(--color-primary); font-weight: 700; cursor: pointer; }
-.reader__chapter-nav button:disabled { color: var(--color-muted); cursor: not-allowed; opacity: .5; }
-.reader__chapter-nav span { color: var(--color-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
-.reader__welcome { display: grid; min-height: 35rem; justify-items: center; align-content: center;
-  padding: clamp(var(--space-6), 7vw, 5rem); text-align: center; }
-.reader__welcome h2 { max-width: 17ch; margin: 0 0 var(--space-3); font-size: clamp(1.8rem, 3vw, 2.5rem); }
-.reader__welcome > p:not(.reader__eyebrow) { max-width: 35rem; color: var(--color-muted); }
-.reader__rights-caption { font-size: .82rem; }
-.reader__source { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3);
-  margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border);
-  color: var(--color-muted); font-size: .8rem; }
-.reader__source p { margin: 0; }
-.reader__source a { font-weight: 700; }
-.reader__error { padding: var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius); }
-@media (max-width: 58rem) {
-  .reader__layout { grid-template-columns: 1fr; }
-  .reader__sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .reader__contents, .reader__official-preview { grid-column: 1 / -1; }
-}
+.reader__chapter-heading h2 { margin: 0 0 var(--space-2); font: 600 clamp(1.6rem, 3vw, 2.2rem)/1.2 var(--font-book); letter-spacing: 0; }
+.reader__chapter-heading span { color: var(--color-muted); font-size: .85rem; }
+.reader__text { font-family: var(--font-book); font-size: calc(1.15rem * var(--reader-font-scale)); line-height: 1.85; }
+.reader__text p { margin: 0 0 1.1em; text-align: justify; hyphens: auto; }
+.reader__text p + p { text-indent: 1.5em; }
+
+.reader__next { display: grid; gap: var(--space-3); margin: var(--space-8) 0; padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.reader__next-button { display: grid; gap: 2px; width: 100%; padding: var(--space-4) var(--space-6); border: 0; border-radius: var(--radius-lg);
+  background: var(--color-primary); color: var(--color-primary-contrast); font: inherit; text-align: left; cursor: pointer; }
+.reader__next-button span { font-size: .85rem; opacity: .85; }
+.reader__next-button strong { font: 600 1.2rem/1.3 var(--font-book); }
+.reader__next-button:hover:not(:disabled) { filter: brightness(1.1); }
+.reader__previous { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-primary);
+  font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.reader__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-lg); background: var(--color-success-bg); }
+.reader__end p { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; }
+.reader__end a { font-weight: 600; }
+
+.reader__button { display: inline-flex; min-height: 48px; align-items: center; padding: 0 var(--space-6); border: 0;
+  border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast); font: inherit;
+  font-weight: 600; cursor: pointer; }
+.reader__button:disabled { opacity: .6; cursor: wait; }
+.reader__start-panel { padding: clamp(var(--space-4), 5vw, var(--space-8)); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); background: var(--color-surface); }
+.reader__start-panel h2 { margin-top: 0; }
+.reader__start-panel > p { color: var(--color-muted); }
+.reader__about { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.reader__about h3 { margin: 0 0 var(--space-2); }
+.reader__about p { color: var(--color-muted); }
+.reader__themes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; }
+.reader__themes li { padding: .2rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: .85rem; }
+.reader__external-sources { padding-left: var(--space-6); }
+.reader__external-sources li { margin-block: var(--space-2); }
+.reader__official-preview { margin-top: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.reader__official-preview summary { min-height: 52px; display: flex; align-items: center; padding: 0 var(--space-4);
+  font-weight: 600; cursor: pointer; }
+.reader__official-preview summary::marker { color: var(--color-primary); }
+.reader__source { margin-top: var(--space-8); padding-top: var(--space-4); border-top: 1px solid var(--color-border);
+  color: var(--color-muted); font-size: .85rem; }
+.reader__source p { margin: 0 0 var(--space-1); }
+
 @media (max-width: 40rem) {
-  .reader__book-heading { grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-3); }
-  .reader__book-heading img { width: 5rem; }
-  .reader__sidebar { grid-template-columns: 1fr; }
-  .reader__contents, .reader__official-preview { grid-column: auto; }
-  .reader__chapter { padding: var(--space-4); }
-  .reader__chapter-nav button { padding-inline: var(--space-2); font-size: .82rem; }
+  .reader__bar { top: 61px; margin-inline: 0; padding: var(--space-2); }
+  .reader__text p { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader__meter-track span { transition: none; }
 }
 </style>

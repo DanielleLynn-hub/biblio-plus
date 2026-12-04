@@ -8,7 +8,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
 ]
 
-const pages = ['/', '/catalogue', '/livres/3', '/lire/3', '/favoris', '/droits-et-sources']
+const pages = ['/', '/catalogue', '/livres/3', '/lire/3', '/ma-bibliotheque', '/droits-et-sources']
 
 for (const viewport of viewports) {
   for (const path of pages) {
@@ -49,10 +49,9 @@ test('la palette historique se combine avec le thème sombre et reste mémorisé
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
 
-  const paletteButton = page.getByRole('button', {
-    name: 'Palette classique active. Activer la palette rose et lavande.',
-  })
-  await paletteButton.click()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
+  await page.getByRole('button', { name: 'Choisir la palette de couleurs' }).click()
+  await page.getByRole('button', { name: 'Rose', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('biblio-plus:palette')))
     .toBe('rose')
@@ -167,11 +166,14 @@ test('le lecteur extrait les parties et chapitres de Germinal sans interpréter 
   await expect(page.getByRole('heading', { name: 'Chapitre I' })).toBeVisible()
   await expect(page.getByText('Une phrase de lecture.', { exact: true })).toBeVisible()
   await expect(page.locator('.reader__chapter-count')).toHaveText('2')
-  await page.getByRole('button', { name: 'Suivant →' }).click()
+  await page.getByRole('button', { name: /Chapitre suivant/ }).click()
   await expect(page.getByRole('heading', { name: 'Chapitre II' })).toBeVisible()
   const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('biblio:reading-progress')))
   expect(progress).toMatchObject({ bookId: 2, sourcePage: 'work-2' })
-  await page.getByRole('button', { name: '← Précédent' }).click()
+  // La progression alimente « Ma bibliothèque » : le livre est « En cours »
+  const library = await page.evaluate(() => JSON.parse(localStorage.getItem('biblio:library')))
+  expect(library.entries['2']).toMatchObject({ status: 'reading', progress: 50 })
+  await page.getByRole('button', { name: /Chapitre précédent/ }).click()
   await expect(page.getByRole('heading', { name: 'Chapitre I' })).toBeVisible()
   expect(await page.evaluate(() => window.injected)).toBeUndefined()
 })
@@ -280,3 +282,54 @@ for (const width of [320, 375, 768]) {
     }
   })
 }
+
+test('on note un livre, on publie un avis et on le retrouve dans Ma bibliothèque', async ({ page }) => {
+  await page.goto('/livres/4')
+  await page.getByRole('button', { name: /Notez ce livre/ }).click()
+  await page.getByText('4 étoiles', { exact: true }).click({ force: true })
+  await page.getByRole('textbox', { name: /Votre avis/ }).fill('Une écriture sèche et inoubliable.')
+  await page.getByRole('button', { name: 'Publier mon avis' }).click()
+
+  await expect(page.locator('.review-card')).toContainText('Une écriture sèche et inoubliable.')
+  await expect(page.locator('.review-card').getByRole('img', { name: 'Note : 4 sur 5' })).toBeVisible()
+
+  // L'avis survit au rechargement
+  await page.reload()
+  await expect(page.locator('.review-card')).toContainText('Une écriture sèche et inoubliable.')
+
+  await page.goto('/ma-bibliotheque?etagere=avis')
+  await expect(page.locator('.review-item')).toContainText('Étranger')
+  await expect(page.locator('.review-item')).toContainText('Une écriture sèche et inoubliable.')
+})
+
+test('ranger un livre sur une étagère met à jour Ma bibliothèque', async ({ page }) => {
+  await page.goto('/livres/9')
+  const shelf = page.getByRole('group', { name: 'Ma bibliothèque' })
+  await shelf.getByRole('button', { name: 'À lire' }).click()
+  await expect(shelf.getByRole('button', { name: 'À lire' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.goto('/ma-bibliotheque')
+  await page.getByRole('button', { name: /^À lire/ }).click()
+  await expect(page).toHaveURL(/etagere=a-lire/)
+  await expect(page.locator('.book-card__title')).toHaveText([/Sapiens/])
+
+  await page.goto('/livres/9')
+  await page.getByRole('group', { name: 'Ma bibliothèque' }).getByRole('button', { name: 'Lu' }).click()
+  await page.goto('/ma-bibliotheque')
+  await expect(page.getByText(/sur 12 livres lus/)).toContainText('1')
+})
+
+test('le partage copie le lien de la fiche', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.addInitScript(() => { delete Navigator.prototype.share })
+  await page.goto('/livres/3')
+  await page.getByRole('button', { name: 'Partager' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Lien copié' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/livres/3')
+})
+
+test('l’ancienne adresse /favoris ouvre l’étagère Favoris', async ({ page }) => {
+  await page.goto('/favoris')
+  await expect(page).toHaveURL(/\/ma-bibliotheque\?etagere=favoris/)
+  await expect(page.getByRole('button', { name: /^Favoris/ })).toHaveAttribute('aria-pressed', 'true')
+})

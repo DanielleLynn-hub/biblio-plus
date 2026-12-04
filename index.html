@@ -5,7 +5,7 @@
     <link rel="icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#17251f">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Biblio+ · Bibliothèque municipale</title>
@@ -16,7 +16,8 @@
           var t = localStorage.getItem('biblio-plus:theme')
           if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
           document.documentElement.dataset.theme = t
-          document.documentElement.dataset.palette = localStorage.getItem('biblio-plus:palette') === 'rose' ? 'rose' : 'forest'
+          var p = localStorage.getItem('biblio-plus:palette')
+          document.documentElement.dataset.palette = p === 'classic' || p === 'rose' ? p : 'forest'
         } catch (e) {}
       })()
     </script>

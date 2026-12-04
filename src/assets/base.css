@@ -35,8 +35,8 @@ button, input, select, textarea { font: inherit; }
 main { flex: 1; width: 100%; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--color-primary); }
 /* Cote de rangement : l'étiquette collée au dos des livres */
-.cote { display: inline-block; padding: 1px 6px; border: 1px solid var(--color-accent); border-radius: 2px;
-  color: var(--color-accent); font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+.cote { display: inline-block; padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px;
+  color: var(--color-cote); font-size: .75rem; font-weight: 700; letter-spacing: .04em;
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {

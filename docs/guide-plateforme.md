@@ -54,15 +54,15 @@ du domaine public et de consulter les **aperçus autorisés** des œuvres proté
 
 | Fonctionnalité | Où la trouver | Détail |
 | --- | --- | --- |
-| Accueil | `/` | Recherche (ouvre le catalogue filtré), œuvre à lire en ligne, sélection des bibliothécaires, catégories |
+| Accueil | `/` | Recherche et accès rapides, continuer la lecture, à la une, parutions récentes, lectures gratuites, catégories, infos pratiques |
 | Catalogue | `/catalogue` | Recherche sans accents, 7 tris, catégories à compteurs, disponibilité, époque, grille / liste, pagination |
-| Fiche livre | `/livres/:id` | Métadonnées, guide de lecture original, extrait, droits, livres du même genre |
-| Lecteur | `/lire/:id` | Chapitres Wikisource (Germinal, Les Misérables), sommaire, taille du texte, progression |
-| Favoris | `/favoris` | Liste persistante, compteur dans l’en-tête |
+| Fiche livre | `/livres/:id` | Note et avis, étagère (À lire / En cours / Lu), partage, réservation, guide de lecture, extrait, livres du même genre |
+| Lecteur | `/lire/:id` | Lecture verticale en une colonne, sommaire, progression en %, taille du texte, chapitre suivant en bas de page |
+| Ma bibliothèque | `/ma-bibliotheque` | Objectif annuel, statistiques, livres terminés par mois, étagères En cours / À lire / Lus / Favoris / Mes avis |
 | Demande de retrait | Fiche livre | Modale accessible ; demande locale, jamais transmise |
 | Droits et sources | `/droits-et-sources` | Statut juridique des textes et des couvertures |
 | Contact | `/contact` | Formulaire validé (aucun envoi : pas de service configuré) |
-| Thèmes | En-tête | Clair / sombre × palette Classique / Rose, mémorisés |
+| Thèmes | En-tête | Clair / sombre × palettes Forêt (par défaut), Classique, Rose, mémorisés |
 | PWA | Navigateur | Installation, fonctionnement hors ligne des pages visitées |
 
 ### Technologies
@@ -134,7 +134,10 @@ biblio-plus/
 │   │   ├── BookCarousel.vue      # carrousel accessible des coups de cœur
 │   │   ├── BookPreview.vue       # aperçu Google Livres et éditions Open Library
 │   │   ├── OpenLibraryResults.vue# résultats complémentaires Open Library
-│   │   └── SearchBar.vue         # champ de recherche de l'accueil
+│   │   ├── SearchBar.vue         # champ de recherche de l'accueil
+│   │   ├── StarRating.vue        # note de 1 à 5 (affichage ou saisie au clavier)
+│   │   ├── ShelfSelector.vue     # étagère d'un livre : À lire, En cours, Lu
+│   │   └── ShareButton.vue       # partage natif ou copie du lien
 │   ├── composables/              # logique réutilisable (fonctions use…)
 │   │   ├── useBooks.js           # chargement de books.json (états loading / error)
 │   │   ├── useCatalogue.js       # recherche, filtres, tri, paramètres d'URL (fonctions pures)
@@ -147,10 +150,11 @@ biblio-plus/
 │   ├── router/index.js           # routes, chargement différé, titre d'onglet
 │   ├── stores/
 │   │   ├── favorites.js          # store Pinia des favoris (localStorage)
+│   │   ├── library.js            # suivi de lecture : étagère, progression, note, avis, objectif
 │   │   └── reservations.js       # store des demandes de retrait (sans données personnelles)
 │   └── views/                    # une vue par route
 │       ├── HomeView.vue  CatalogueView.vue  BookView.vue  ReaderView.vue
-│       ├── FavoritesView.vue  RightsView.vue  ContactView.vue  NotFoundView.vue
+│       ├── LibraryView.vue  RightsView.vue  ContactView.vue  NotFoundView.vue
 │       └── __tests__/
 ├── index.html                    # page hôte : métadonnées, script anti-flash du thème
 ├── package.json                  # dépendances et scripts npm
@@ -303,8 +307,9 @@ const router = createRouter({
       component: () => import('@/views/BookView.vue') },
     { path: '/lire/:id', name: 'reader', meta: { title: 'Lecture' }, props: true,
       component: () => import('@/views/ReaderView.vue') },
-    { path: '/favoris', name: 'favorites', meta: { title: 'Mes favoris' },
-      component: () => import('@/views/FavoritesView.vue') },
+    { path: '/ma-bibliotheque', name: 'library', meta: { title: 'Ma bibliothèque' },
+      component: () => import('@/views/LibraryView.vue') },
+    { path: '/favoris', redirect: { name: 'library', query: { etagere: 'favoris' } } },   // ancienne adresse
     // … droits-et-sources, contact
     { path: '/:pathMatch(.*)*', name: 'not-found', meta: { title: 'Page introuvable' },
       component: () => import('@/views/NotFoundView.vue') },
@@ -354,21 +359,27 @@ Résultat attendu : *la page 404 s’affiche et l’onglet indique « Page intro
 
 ### Notions clés
 
-**Une identité tirée du sujet.** Biblio+ est une bibliothèque municipale : l’interface reprend son
-vocabulaire plutôt que des effets décoratifs. Le fond est un papier froid, le texte une encre presque
-noire et les actions un bleu de reliure. Un seul élément est appuyé : la **cote**, l’étiquette rouge collée
-au dos des livres, qui est aussi une vraie information de rangement. Tout le reste reste discret : angles
-de 6 px, bordures fines, aucune étiquette en capitales, aucun dégradé.
+**Trois palettes, la Forêt par défaut.** La palette **Forêt** (vert profond, papier chaud, accent cuivre)
+s’affiche à la première visite. **Classique** (bleu de reliure) et **Rose** se choisissent dans le menu
+de palette de l’en-tête. Chacune existe en clair et en sombre, soit six combinaisons.
 
-| Rôle | Jeton | Clair | Sombre |
+| Rôle | Jeton | Forêt clair | Forêt sombre |
 | --- | --- | --- | --- |
-| Fond de page (papier) | `--color-bg` | `#f4f6f7` | `#10161d` |
-| Cartes, en-tête | `--color-surface` | `#ffffff` | `#18212b` |
-| Texte (encre) | `--color-text` | `#1b2631` | `#e6ecf1` |
-| Texte secondaire | `--color-muted` | `#56626e` | `#a5b1bd` |
-| Actions, liens, focus (reliure) | `--color-primary` | `#1f4e79` | `#8db8e0` |
-| Cotes (tampon) | `--color-accent` | `#b3261e` | `#f08a80` |
-| Bordures | `--color-border` | `#dce1e5` | `#2b3743` |
+| Fond de page | `--color-bg` | `#f5f2ea` | `#141a17` |
+| Cartes, en-tête | `--color-surface` | `#fffdf8` | `#1d2520` |
+| Bandeau d’accueil, pied de page | `--color-ink` | `#17251f` | `#0f1512` |
+| Texte | `--color-text` | `#242a26` | `#f0f1e9` |
+| Texte secondaire | `--color-muted` | `#5f665f` | `#b4bdb5` |
+| Actions, liens, focus | `--color-primary` | `#315d4e` | `#9dcbb4` |
+| Accent (accès rapides) | `--color-accent` | `#d28a4b` | `#e2a56b` |
+| Cotes | `--color-cote` | `#8a4f1c` | `#e2a56b` |
+| Étoiles de notation | `--color-star` | `#c27c1e` | `#e8b04e` |
+| Barres de graphique | `--color-chart` | `#2a7a52` | `#46a57c` |
+
+L’orange de l’accent ne contraste pas assez pour du petit texte sur fond clair : la cote utilise donc une
+teinte plus foncée (`--color-cote`). La couleur des graphiques (`--color-chart`) a été vérifiée avec un
+outil de validation (chroma suffisant pour ne pas paraître grise, contraste ≥ 3:1 avec le fond), dans les
+six combinaisons.
 
 Tous les couples texte / fond respectent le contraste AA (4,5:1 au minimum).
 
@@ -376,23 +387,25 @@ Tous les couples texte / fond respectent le contraste AA (4,5:1 au minimum).
 composants n’utilisent que ces variables : changer un thème revient à redéfinir les variables.
 
 ```css
-/* src/assets/tokens.css (extrait) — palette Classique, thème clair */
+/* src/assets/tokens.css (extrait) — palette Forêt (par défaut), thème clair */
 :root {
-  --color-bg: #f4f6f7;
-  --color-surface: #ffffff;
-  --color-primary: #1f4e79;
-  --color-accent: #b3261e;
-  --color-text: #1b2631;
-  --color-muted: #56626e;
-  --color-border: #dce1e5;
+  --color-bg: #f5f2ea;
+  --color-surface: #fffdf8;
+  --color-ink: #17251f;
+  --color-primary: #315d4e;
+  --color-accent: #d28a4b;
+  --color-cote: #8a4f1c;
+  --color-chart: #2a7a52;
+  --color-text: #242a26;
   --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-title: var(--font-base);
   --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --radius: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
   --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
-  --shadow: 0 1px 2px rgba(21, 32, 43, 0.06);
 }
-:root[data-theme="dark"] { --color-bg: #10161d; --color-surface: #18212b; --color-primary: #8db8e0; /* … */ }
+:root[data-theme="dark"] { --color-bg: #141a17; --color-surface: #1d2520; --color-primary: #9dcbb4; /* … */ }
+:root[data-palette="classic"] { --color-bg: #f4f6f7; --color-primary: #1f4e79; /* … */ }
+:root[data-palette="classic"][data-theme="dark"] { /* … */ }
 :root[data-palette="rose"] { --color-bg: #fbeaf0; --color-primary: #4a3b75; /* … */ }
 :root[data-palette="rose"][data-theme="dark"] { /* … */ }
 ```
@@ -407,7 +420,7 @@ utilisent tous cette même marge : leurs contenus s’alignent au pixel près.
 ```
 
 **Deux réglages indépendants**, posés sur `<html>` : `data-theme` (`light` / `dark`) et `data-palette`
-(`forest`, affichée « Classique », / `rose`), soit quatre combinaisons. Le composable `useTheme` les applique et les mémorise.
+(`forest` / `classic` / `rose`). Le composable `useTheme` les applique et les mémorise.
 
 ```js
 // src/composables/useTheme.js (extrait)
@@ -426,8 +439,14 @@ export function useTheme() {
     apply(theme.value, palette.value)
     try { localStorage.setItem('biblio-plus:theme', theme.value) } catch (error) { console.warn(error) }
   }
-  // togglePalette() suit le même principe avec la clé 'biblio-plus:palette'
-  return { theme, isDark, palette, isRose, toggle, togglePalette }
+  /** Choisit une palette parmi PALETTES ; une valeur inconnue est ignorée. */
+  function setPalette(value) {
+    if (!isPalette(value)) return
+    palette.value = value
+    apply(theme.value, palette.value)
+    try { localStorage.setItem('biblio-plus:palette', value) } catch (error) { console.warn(error) }
+  }
+  return { theme, isDark, palette, isRose, toggle, setPalette }
 }
 ```
 
@@ -468,7 +487,7 @@ h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
 
 ### Étapes guidées
 
-**Étape 1 ·** Cliquer sur « Thème sombre » puis sur « Rose », et recharger la page.
+**Étape 1 ·** Cliquer sur « Thème sombre », ouvrir le menu de palette et choisir « Rose », puis recharger la page.
 
 Résultat attendu : *le site reste en Rose sombre, sans afficher brièvement l’ancien thème.*
 
@@ -501,6 +520,9 @@ Résultat attendu : *boutons, liens et contours de focus changent tous en même 
 | `SearchBar` | `v-model` | `search` | Recherche de l’accueil |
 | `ThemeToggle` | — | — | Thème et palette |
 | `BookPreview` | `book` | — | Aperçu officiel et éditions |
+| `StarRating` | `v-model` (0 à 5), `readonly`, `size`, `label` | `update:modelValue` | Note en étoiles : image accessible, ou boutons radio au clavier |
+| `ShelfSelector` | `bookId` | — | Étagère du livre (À lire, En cours, Lu) ; un second clic retire |
+| `ShareButton` | `title`, `text`, `url` | — | Feuille de partage native, sinon copie du lien avec message |
 | `OpenLibraryResults` | `query` | — | Résultats Open Library |
 
 ### Notions clés
@@ -764,6 +786,47 @@ export function useDebounce(source, delay = 300) {
   return debounced
 }
 ```
+
+**Le suivi de lecture** (`src/stores/library.js`) mémorise, pour chaque livre, son étagère, sa
+progression, la note et l’avis du lecteur, ainsi que l’objectif annuel. Les règles métier sont dans le
+store, pas dans les vues : commencer un livre le passe « En cours », atteindre 100 % le passe « Lu ».
+
+```js
+// src/stores/library.js (extrait)
+export const STATUSES = [
+  { value: 'reading', label: 'En cours' },
+  { value: 'to-read', label: 'À lire' },
+  { value: 'read', label: 'Lu' },
+]
+
+/** Progression en pourcentage ; commencer un livre le passe « En cours », le finir le passe « Lu ». */
+function setProgress(id, percent, now = new Date()) {
+  const progress = clamp(Math.round(percent), 0, 100)
+  const current = entries.value[id] ?? blank()
+  if (progress >= 100) return setStatus(id, 'read', now)
+  const patch = { progress }
+  if (progress > 0 && current.status !== 'read') {
+    patch.status = 'reading'
+    patch.startedAt = current.startedAt ?? now.toISOString()
+  }
+  update(id, patch, now)
+}
+
+/** Nombre de livres terminés pour chacun des `months` derniers mois (le mois courant en dernier). */
+function finishedByMonth(months = 6, now = new Date()) { /* … */ }
+```
+
+Le paramètre `now` vaut la date du jour par défaut. Les tests lui passent une date fixe, ce qui rend le
+calcul « livres terminés par mois » vérifiable sans dépendre du jour où l’on lance les tests.
+
+La page **Ma bibliothèque** (`LibraryView.vue`) affiche :
+
+| Bloc | Contenu |
+| --- | --- |
+| Objectif | « 3 sur 12 livres lus », jauge (`role="progressbar"`), objectif modifiable |
+| Compteurs | En cours, À lire, Lus, note moyenne |
+| Graphique | Livres terminés sur les 6 derniers mois : une seule série (pas de légende), échelle d’au moins 4, valeur affichée sur la barre la plus haute, info-bulle au survol, **tableau équivalent** pour les lecteurs d’écran |
+| Étagères | En cours (avec progression et « Reprendre »), À lire, Lus, Favoris, Mes avis ; l’étagère ouverte est dans l’URL (`?etagere=lus`) |
 
 ### Étapes guidées
 
@@ -1051,6 +1114,44 @@ export function getBookRights(book) {
 }
 ```
 
+**Noter, donner son avis, partager.** La fiche d’un livre affiche la note du lecteur sous le titre et
+propose une section « Votre avis » : des étoiles (`StarRating`) et un texte facultatif, modifiables ou
+supprimables. Le bouton « Partager » ouvre la feuille de partage du téléphone (`navigator.share`) et, sur
+ordinateur, copie le lien dans le presse-papiers.
+
+```js
+// src/components/ShareButton.vue (extrait)
+async function share() {
+  const url = props.url || window.location.href
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: props.title, text: props.text, url })
+      return
+    } catch (error) {
+      if (error?.name === 'AbortError') return // partage annulé par l'utilisateur
+    }
+  }
+  await navigator.clipboard.writeText(url)
+  announce('Lien copié dans le presse-papiers')   // message dans une zone role="status"
+}
+```
+
+**Une lecture verticale.** Le lecteur tient en une seule colonne de 46 rem, centrée. Une barre collante
+(sommaire, pourcentage lu, taille du texte) reste visible pendant le défilement. Le texte se lit de haut
+en bas, puis un grand bouton « Chapitre suivant » ouvre le chapitre suivant et remonte à son début. La
+position est reportée dans « Ma bibliothèque » à chaque changement de chapitre.
+
+```js
+// src/views/ReaderView.vue (extrait)
+/** Reporte la position de lecture dans « Ma bibliothèque » (sans rétrograder un livre déjà terminé). */
+function trackProgress(chapter) {
+  if (!book.value || finished.value) return
+  const index = chapters.value.findIndex((item) => item.page === chapter.page)
+  if (index < 0) return
+  library.setProgress(book.value.id, Math.max(1, Math.round((index / chapters.value.length) * 100)))
+}
+```
+
 **Lire un texte distant en sécurité.** Le lecteur appelle l’API de Wikisource, puis analyse le HTML reçu
 avec `DOMParser`, ce qui ne l’exécute pas. Il retire les éléments actifs et n’en garde que le **texte**
 des paragraphes. Rien n’est injecté avec `v-html` : impossible d’exécuter un script venu de l’extérieur.
@@ -1332,8 +1433,8 @@ Résultat attendu : *des lignes `[Core Web Vitals] LCP: … (good)` apparaissent
 
 | Type | Outil | Fichiers | Tests | Ce qui est vérifié |
 | --- | --- | --- | --- | --- |
-| Unitaires | Vitest + Vue Test Utils | 11 | 37 | Cartes, modale, carrousel, stores, thème, catalogue (dont la cote), Open Library, aperçus, contact, droits |
-| Navigateur | Playwright (Chromium) | 1 | 48 | 5 largeurs × 6 pages sans débordement, menu, thèmes, couvertures, carrousel (contrôles sans chevauchement à 3 largeurs), modale, lecteur, tri, filtres, URL |
+| Unitaires | Vitest + Vue Test Utils | 12 | 44 | Cartes, modale, carrousel, stores (favoris, réservations, suivi de lecture), thème et palettes, catalogue (dont la cote), Open Library, aperçus, contact, droits |
+| Navigateur | Playwright (Chromium) | 1 | 52 | 5 largeurs × 6 pages sans débordement, menu, palettes, couvertures, carrousel, modale, lecteur vertical et progression, note et avis, étagères, partage, tri, filtres, URL |
 
 ### Notions clés
 
@@ -1433,7 +1534,7 @@ test ne trouve pas un bouton par son nom, un lecteur d’écran ne le trouvera p
 npm run test:unit -- --run
 ```
 
-Résultat attendu : *`Test Files 11 passed` · `Tests 37 passed`.*
+Résultat attendu : *`Test Files 12 passed` · `Tests 44 passed`.*
 
 **Étape 2 ·** Lancer les tests navigateur puis ouvrir le rapport.
 
@@ -1442,7 +1543,7 @@ npm run test:e2e -- --project=chromium
 npx playwright show-report
 ```
 
-Résultat attendu : *`48 passed` ; le rapport HTML détaille chaque test.*
+Résultat attendu : *`52 passed` ; le rapport HTML détaille chaque test.*
 
 ---
 
@@ -1520,7 +1621,7 @@ Résultat attendu : *l’onglet Actions de GitHub affiche une coche verte ; envi
 Vercel a publié la nouvelle version.*
 
 **Étape 3 ·** Contrôler la production en accès direct : `/`, `/catalogue?tri=year-desc`, `/livres/3`,
-`/lire/2`, `/favoris`, sur ordinateur et sur téléphone.
+`/lire/2`, `/ma-bibliotheque`, sur ordinateur et sur téléphone.
 
 Résultat attendu : *toutes les pages s’affichent, y compris après actualisation.*
 
@@ -1610,7 +1711,8 @@ Résultat attendu : *`docs/guide-plateforme.pdf` est recréé, avec la paginatio
 - [ ] Le menu burger, les filtres et la modale sont utilisables au clavier et au toucher.
 - [ ] Le menu et la modale se ferment avec Échap ; le focus est géré à l’ouverture et à la fermeture.
 - [ ] La recherche est temporisée et insensible aux accents ; les critères du catalogue sont dans l’URL.
-- [ ] Les favoris survivent à un rechargement.
+- [ ] Les favoris, les étagères, les notes et les avis survivent à un rechargement.
+- [ ] La lecture se fait en une colonne verticale et la progression apparaît dans « Ma bibliothèque ».
 - [ ] Aucune donnée personnelle n’est conservée par la demande de retrait.
 - [ ] Aucun texte protégé n’est reproduit ; chaque extrait cite sa source.
 - [ ] `npm run test:unit -- --run` et `npm run test:e2e -- --project=chromium` passent.

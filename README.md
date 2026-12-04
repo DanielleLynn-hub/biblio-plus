@@ -20,14 +20,16 @@ Plateforme de lecture Biblio+ (Vue 3 + Vite) : catalogue, recherche, favoris, fi
 - Les œuvres protégées ne sont pas copiées : leurs fiches proposent des aperçus et catalogues officiels selon les droits disponibles.
 - Page de lecture dédiée (`/lire/:id`) avec sommaire, progression locale, réglage de taille de texte et sources officielles.
 - Page de crédits et de sources (`/droits-et-sources`) ; les textes protégés ne sont pas reproduits sans licence documentée.
-- Favoris conservés dans le navigateur, avec compteur dans le menu (`/favoris`).
 - Favoris et demandes de retrait locales gérés avec Pinia et persistés dans `localStorage`.
 - Demande de retrait : seuls le livre et la date sont conservés, jamais de coordonnées personnelles. Le raccordement à un service de la bibliothèque est décrit dans le guide (chapitre 9).
 - Carrousel accessible et adapté au mobile, menu Services clavier/tactile, recherche temporisée et modale de retrait locale.
 - Interface mobile-first avec menu aligné à gauche sur mobile, fermeture après navigation et grilles responsives.
 - Installation PWA avec manifeste et cache hors ligne de l’application.
 - Mesure locale des Core Web Vitals (LCP, INP, CLS) dans la console du navigateur en production.
-- Palette Classique (papier, encre, bleu de reliure) et palette historique Rose & Lavande, chacune en clair ou sombre ; le choix est mémorisé.
+- Trois palettes au choix (Forêt par défaut, Classique, Rose), chacune en clair ou sombre ; le choix est mémorisé.
+- Ma bibliothèque (`/ma-bibliotheque`) : étagères En cours / À lire / Lus / Favoris / Mes avis, objectif annuel, livres terminés par mois.
+- Fiches : note en étoiles, avis modifiable, partage (natif ou copie du lien), choix de l’étagère.
+- Lecture verticale en une colonne, progression enregistrée automatiquement.
 - Recherche complémentaire dans l'API publique [Open Library](https://openlibrary.org/dev/docs/api/search) depuis le catalogue (dès 3 lettres).
 - États de chargement (squelette), d'erreur (avec « Réessayer ») et de résultat vide.
 - Titre de l'onglet mis à jour à chaque page, pages chargées à la demande (lazy loading).

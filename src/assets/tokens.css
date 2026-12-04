@@ -1,6 +1,84 @@
-/* Jetons de design — palette « Classique » (clé technique : forest), inspirée des bibliothèques :
-   papier froid, encre, bleu de reliure pour les actions, rouge « tampon » réservé aux cotes. */
+/* Jetons de design.
+   Palette par défaut : « Forêt » (vert profond, papier chaud, accent cuivre).
+   Palettes au choix : « Classique » (data-palette="classic") et « Rose » (data-palette="rose"),
+   chacune en clair et en sombre (data-theme="dark"). */
 :root {
+  --color-chart: #2a7a52; /* barres de graphique, validé (chroma, contraste) */
+  color-scheme: light;
+  --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-title: var(--font-base);
+  --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --fs-300: 1.125rem;
+  --fs-400: 1rem;
+  --fs-600: 1.5rem;
+  --fs-800: 2.5rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
+
+  /* Forêt, clair */
+  --color-bg: #f5f2ea;
+  --color-surface: #fffdf8;
+  --color-brand: #e7ece6;
+  --color-on-brand: #17251f;
+  --color-ink: #17251f;
+  --color-on-ink: #f6f4ed;
+  --color-ink-soft: #263d34;
+  --color-primary: #315d4e;
+  --color-primary-contrast: #ffffff;
+  --color-lavender: #d7c9a8;
+  --color-tint: #e9eee8;
+  --color-accent: #d28a4b;
+  --color-cote: #8a4f1c;
+  --color-text: #242a26;
+  --color-muted: #5f665f;
+  --color-border: #dedfd6;
+  --color-success: #216747;
+  --color-danger: #ad4136;
+  --color-success-bg: #e5f0e9;
+  --color-danger-bg: #f8e9e5;
+  --color-star: #c27c1e;
+  --shadow: 0 1px 2px rgba(28, 39, 32, 0.05), 0 4px 14px rgba(28, 39, 32, 0.05);
+  --shadow-hover: 0 12px 30px rgba(28, 39, 32, 0.14);
+}
+
+:root[data-theme="dark"] {
+  --color-chart: #46a57c; /* barres de graphique, validé (chroma, contraste) */
+  color-scheme: dark;
+  --color-bg: #141a17;
+  --color-surface: #1d2520;
+  --color-brand: #25342d;
+  --color-on-brand: #eff2e9;
+  --color-ink: #0f1512;
+  --color-on-ink: #f2f1e8;
+  --color-ink-soft: #24352d;
+  --color-primary: #9dcbb4;
+  --color-primary-contrast: #142019;
+  --color-lavender: #bda87c;
+  --color-tint: #27332c;
+  --color-accent: #e2a56b;
+  --color-cote: #e2a56b;
+  --color-text: #f0f1e9;
+  --color-muted: #b4bdb5;
+  --color-border: #35413a;
+  --color-success: #91d4ae;
+  --color-danger: #f0a198;
+  --color-success-bg: #24392d;
+  --color-danger-bg: #452a27;
+  --color-star: #e8b04e;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Classique : papier froid, encre, bleu de reliure */
+:root[data-palette="classic"] {
+  --color-chart: #2563a8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
   --color-bg: #f4f6f7;
   --color-surface: #ffffff;
@@ -14,6 +92,7 @@
   --color-lavender: #8fa6bc;
   --color-tint: #ebeff2;
   --color-accent: #b3261e;
+  --color-cote: #b3261e;
   --color-text: #1b2631;
   --color-muted: #56626e;
   --color-border: #dce1e5;
@@ -21,28 +100,13 @@
   --color-danger: #b3261e;
   --color-success-bg: #e4f1ea;
   --color-danger-bg: #f9e6e4;
-
-  --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-title: var(--font-base);
-  --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --fs-300: 1.125rem;
-  --fs-400: 1rem;
-  --fs-600: 1.5rem;
-  --fs-800: 2.5rem;
-
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --radius: 6px;
-  --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
+  --color-star: #b7791f;
   --shadow: 0 1px 2px rgba(21, 32, 43, 0.06);
-  --shadow-hover: 0 8px 24px rgba(21, 32, 43, 0.12);
+  --shadow-hover: 0 12px 30px rgba(21, 32, 43, 0.14);
 }
 
-:root[data-theme="dark"] {
+:root[data-palette="classic"][data-theme="dark"] {
+  --color-chart: #4a86c8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
   --color-bg: #10161d;
   --color-surface: #18212b;
@@ -56,6 +120,7 @@
   --color-lavender: #7f93a8;
   --color-tint: #202b36;
   --color-accent: #f08a80;
+  --color-cote: #f08a80;
   --color-text: #e6ecf1;
   --color-muted: #a5b1bd;
   --color-border: #2b3743;
@@ -63,11 +128,13 @@
   --color-danger: #f08a80;
   --color-success-bg: #193326;
   --color-danger-bg: #3a1f1d;
+  --color-star: #e8b04e;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
 :root[data-palette="rose"] {
+  --color-chart: #6b4fa8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
   --color-bg: #fbeaf0;
   --color-surface: #ffffff;
@@ -81,6 +148,7 @@
   --color-lavender: #ab9fc9;
   --color-tint: #ece7f6;
   --color-accent: #eb9392;
+  --color-cote: #9b3550;
   --color-text: #2b1d3a;
   --color-muted: #594a66;
   --color-border: #efcfdc;
@@ -97,6 +165,7 @@
 }
 
 :root[data-palette="rose"][data-theme="dark"] {
+  --color-chart: #8a6cc4; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
   --color-bg: #17111f;
   --color-surface: #231a30;
@@ -110,6 +179,7 @@
   --color-lavender: #ab9fc9;
   --color-tint: #2e2340;
   --color-accent: #eb9392;
+  --color-cote: #f2a7b8;
   --color-text: #f3e8ee;
   --color-muted: #c9bcd3;
   --color-border: #3b2e4d;

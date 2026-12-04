@@ -1,11 +1,11 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useFavoritesStore } from '@/stores/favorites'
+import { useLibraryStore } from '@/stores/library'
 import ThemeToggle from './ThemeToggle.vue'
 import NavDropdown from './NavDropdown.vue'
 import BaseIcon from './BaseIcon.vue'
-const favorites = useFavoritesStore()
+const library = useLibraryStore()
 const menuOpen = ref(false)
 const route = useRoute()
 
@@ -38,8 +38,9 @@ watch(() => route.fullPath, () => {
         <li><RouterLink to="/">Accueil</RouterLink></li>
         <li><RouterLink to="/catalogue">Catalogue</RouterLink></li>
         <li>
-          <RouterLink to="/favoris">Favoris
-            <span class="badge" :class="{ 'badge--empty': !favorites.count }">{{ favorites.count }}</span>
+          <RouterLink to="/ma-bibliotheque">Ma bibliothèque
+            <span v-if="library.counts.reading" class="badge"
+              :aria-label="library.counts.reading + ' en cours'">{{ library.counts.reading }}</span>
           </RouterLink>
         </li>
         <NavDropdown />
@@ -79,7 +80,6 @@ watch(() => route.fullPath, () => {
 .badge { display: inline-grid; min-width: 1.35rem; height: 1.35rem; place-items: center; padding: 0 .3rem;
   border-radius: 999px; background: var(--color-primary); color: var(--color-primary-contrast);
   font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.badge--empty { background: var(--color-tint); color: var(--color-muted); }
 @media (min-width: 64em) {
   .app-header { grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
     grid-template-areas: "logo nav actions"; column-gap: var(--space-6); padding-block: 0; }
