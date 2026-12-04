@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useFavoritesStore } from '@/stores/favorites'
 import ThemeToggle from './ThemeToggle.vue'
 import NavDropdown from './NavDropdown.vue'
+import BaseIcon from './BaseIcon.vue'
 const favorites = useFavoritesStore()
 const menuOpen = ref(false)
 const route = useRoute()
@@ -22,7 +23,7 @@ watch(() => route.fullPath, () => {
     <div class="app-header__actions">
       <button class="nav__toggle" type="button" aria-controls="main-nav"
         :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-        <span class="nav__toggle-icon" aria-hidden="true">{{ menuOpen ? '×' : '☰' }}</span>
+        <BaseIcon class="nav__toggle-icon" :name="menuOpen ? 'close' : 'menu'" :size="20" />
         <span class="nav__toggle-label">{{ menuOpen ? 'Fermer' : 'Menu' }}</span>
       </button>
       <ThemeToggle />

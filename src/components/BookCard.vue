@@ -1,5 +1,6 @@
 <script setup>
 import BaseCard from './BaseCard.vue'
+import BaseIcon from './BaseIcon.vue'
 
 defineProps({
   book: { type: Object, required: true },
@@ -29,7 +30,7 @@ const emit = defineEmits(['toggle-favorite'])
       <button class="book-card__fav" type="button" :aria-pressed="favorite"
         :aria-label="favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
         @click="emit('toggle-favorite', book.id)">
-        {{ favorite ? '★' : '☆' }}
+        <BaseIcon name="star" :size="19" :filled="favorite" />
       </button>
     </div>
     <p class="book-card__meta">Publié en {{ book.year }}</p>

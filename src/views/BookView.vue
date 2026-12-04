@@ -9,6 +9,7 @@ import BaseModal from '@/components/BaseModal.vue'
 import BaseButton from '@/components/BaseButton.vue'
 import BookList from '@/components/BookList.vue'
 import BookPreview from '@/components/BookPreview.vue'
+import BaseIcon from '@/components/BaseIcon.vue'
 
 const props = defineProps({ id: { type: String, default: '' } })
 const router = useRouter()
@@ -94,7 +95,6 @@ onMounted(async () => {
         <figure class="book__figure">
           <img class="book__cover" :src="book.cover" width="200" height="300"
             :alt="'Couverture de ' + book.title" />
-          <figcaption>Crédit de couverture non communiqué</figcaption>
         </figure>
         <div class="book__details">
           <p class="book__category">{{ book.category }}</p>
@@ -131,7 +131,8 @@ onMounted(async () => {
               :aria-pressed="favorites.has(book.id)"
               @click="favorites.toggle(book.id)"
             >
-              {{ favorites.has(book.id) ? '★ Retirer des favoris' : '☆ Ajouter aux favoris' }}
+              <span class="book__fav-label"><BaseIcon name="star" :size="18" :filled="favorites.has(book.id)" />
+                {{ favorites.has(book.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}</span>
             </BaseButton>
           </div>
           <p v-if="confirmed" class="book__confirmation" role="status">
@@ -201,8 +202,8 @@ onMounted(async () => {
 
       <section v-if="relatedBooks.length" class="book__related" aria-labelledby="related-title">
         <div>
-          <p class="book__category">À découvrir aussi</p>
-          <h2 id="related-title">Du même genre</h2>
+          <p class="book__category">Dans la même catégorie</p>
+          <h2 id="related-title">Vous aimerez aussi</h2>
         </div>
         <BookList :books="relatedBooks" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
       </section>
@@ -260,6 +261,7 @@ onMounted(async () => {
 .book__button { display: inline-flex; min-height: 44px; align-items: center; padding: var(--space-2) var(--space-6);
   border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast);
   font-weight: 700; text-decoration: none; }
+.book__fav-label { display: inline-flex; align-items: center; gap: var(--space-2); }
 .book__confirmation { color: var(--color-success); font-weight: 700; }
 .book__guide, .book__excerpt, .book__rights, .book__official-preview { margin-top: var(--space-6);
   padding: clamp(var(--space-4), 5vw, var(--space-6));

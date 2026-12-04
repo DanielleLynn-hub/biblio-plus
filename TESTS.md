@@ -7,7 +7,7 @@ Dernière exécution : 4 décembre 2026, Chromium (Playwright 1.65), build de pr
 | Suite | Commande | Résultat |
 |---|---|---|
 | Tests unitaires (Vitest) | `npm run test:unit -- --run` | 11 fichiers, **35 tests réussis** |
-| Tests navigateur (Playwright) | `npm run test:e2e -- --project=chromium` | **45 tests réussis** |
+| Tests navigateur (Playwright) | `npm run test:e2e -- --project=chromium` | **48 tests réussis** |
 | Analyse statique | `npm run lint` | Aucune erreur |
 | Build | `npm run build` | Réussi |
 
@@ -21,7 +21,9 @@ Dernière exécution : 4 décembre 2026, Chromium (Playwright 1.65), build de pr
 | Catalogue | 375 px | Liste « Trier par » sous le bouton Filtres | `select` en `width: 100%; min-width: 0` |
 | En-tête | 375 px | Logo et boutons trop larges | Bouton Menu réduit à son icône (libellé conservé pour les lecteurs d’écran) |
 | Fiche livre | 375 px | Modale adaptée, focus piégé puis restitué | `BaseModal` |
-| Carrousel | 320 px | Bouton Pause visible, 44 px, dans le cadre | Contrôles en grille sur mobile |
+| Carrousel | 375 et 768 px | Bouton « Pause » : texte débordant d’un cercle de 44 px | Pause en icône ; sélecteur ciblé `.carousel__icon-button` |
+| Carrousel | 320 px | Indicateurs de position sur les flèches | Indicateurs sur leur propre ligne sous 30 rem |
+| Carrousel | 320, 375, 768 px | Aucun chevauchement ni débordement des contrôles (3 tests) | Test automatisé des boîtes englobantes |
 
 ## Parcours vérifiés automatiquement
 

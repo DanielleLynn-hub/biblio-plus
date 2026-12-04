@@ -6,7 +6,6 @@ import BaseButton from '@/components/BaseButton.vue'
   <div class="page not-found">
     <div class="not-found__art" aria-hidden="true">
       <span>404</span>
-      <span class="not-found__spark">✳</span>
     </div>
     <div class="not-found__copy">
       <p class="not-found__eyebrow">On s’est égaré dans les rayons</p>

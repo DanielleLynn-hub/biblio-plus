@@ -71,9 +71,15 @@ function markdownToHtml(markdown) {
       }).join('') + `</${tag}>`)
       continue
     }
+    if (line.startsWith('>')) {
+      const quote = []
+      for (; i < lines.length && lines[i].startsWith('>'); i += 1) quote.push(lines[i].replace(/^>\s?/, ''))
+      out.push(`<blockquote>${inline(quote.join(' '))}</blockquote>`)
+      continue
+    }
     if (!line.trim()) { i += 1; continue }
     const paragraph = []
-    while (i < lines.length && lines[i].trim() && !/^(#|```|\||\s*(-|\d+\.)\s)/.test(lines[i])) {
+    while (i < lines.length && lines[i].trim() && !/^(#|```|\||>|\s*(-|\d+\.)\s)/.test(lines[i])) {
       paragraph.push(lines[i].trim())
       i += 1
     }
@@ -112,6 +118,8 @@ const css = `
   ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
   li { margin-bottom: 3pt; }
   li.task { list-style: none; margin-left: -12pt; }
+  blockquote { margin: 6pt 0 12pt; padding: 7pt 10pt; border-left: 3pt solid #d28a4b; background: #fbf4ec;
+    color: #4a3a2a; font-size: 9.8pt; break-inside: avoid; }
   p.expected { margin: 2pt 0 10pt 12pt; color: #3d4a44; font-style: italic; }
   p.expected strong { color: #2f7d5c; font-style: normal; }
 `

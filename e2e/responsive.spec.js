@@ -251,3 +251,32 @@ for (const width of [320, 375, 768, 1440]) {
     expect(results.every(Boolean)).toBe(true)
   })
 }
+
+for (const width of [320, 375, 768]) {
+  test(`les contrôles du carrousel restent lisibles et ne se chevauchent pas à ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const carousel = page.locator('.carousel')
+    await expect(page.getByRole('button', { name: 'Mettre en pause le défilement automatique' })).toBeVisible()
+    const frame = await carousel.boundingBox()
+    const boxes = await carousel.locator('.carousel__controls button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const rect = button.getBoundingClientRect()
+        return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height,
+          overflow: button.scrollWidth > button.clientWidth + 1 }
+      }))
+    for (const box of boxes) {
+      expect(box.overflow).toBe(false)
+      expect(box.x).toBeGreaterThanOrEqual(frame.x)
+      expect(box.right).toBeLessThanOrEqual(frame.x + frame.width)
+    }
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]
+        const b = boxes[j]
+        const overlap = a.x < b.right - 0.5 && b.x < a.right - 0.5 && a.y < b.bottom - 0.5 && b.y < a.bottom - 0.5
+        expect(overlap).toBe(false)
+      }
+    }
+  })
+}

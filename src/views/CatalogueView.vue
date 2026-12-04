@@ -11,6 +11,7 @@ import { useFavoritesStore } from '@/stores/favorites'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BaseButton from '@/components/BaseButton.vue'
+import BaseIcon from '@/components/BaseIcon.vue'
 import OpenLibraryResults from '@/components/OpenLibraryResults.vue'
 
 const PER_PAGE = 8
@@ -95,14 +96,11 @@ async function goToPage(page) {
       <div class="toolbar__main">
         <div class="toolbar__search">
           <label for="search" class="sr-only">Rechercher par titre ou auteur</label>
-          <svg class="toolbar__search-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
-            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
-            <path d="m13.5 13.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
+          <BaseIcon class="toolbar__search-icon" name="search" :size="19" />
           <input id="search" v-model="rawQuery" type="search" autocomplete="off"
             placeholder="Rechercher un titre ou un auteur" />
           <button v-if="rawQuery" class="toolbar__clear" type="button" aria-label="Effacer la recherche"
-            @click="removeFilter('q')">×</button>
+            @click="removeFilter('q')"><BaseIcon name="close" :size="18" /></button>
         </div>
 
         <div class="toolbar__sort">
@@ -167,13 +165,11 @@ async function goToPage(page) {
       <div class="results-bar__view" role="group" aria-label="Affichage">
         <button type="button" :aria-pressed="criteria.view === 'grille'" aria-label="Affichage en grille"
           title="Grille" @click="update({ view: 'grille', page: criteria.page })">
-          <svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor"
-            d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" /></svg>
+          <BaseIcon name="grid" :size="18" />
         </button>
         <button type="button" :aria-pressed="criteria.view === 'liste'" aria-label="Affichage en liste"
           title="Liste" @click="update({ view: 'liste', page: criteria.page })">
-          <svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor"
-            d="M3 4h4v4H3zM9 5h8v2H9zM3 12h4v4H3zM9 13h8v2H9z" /></svg>
+          <BaseIcon name="list" :size="18" />
         </button>
       </div>
     </div>
@@ -181,7 +177,7 @@ async function goToPage(page) {
     <ul v-if="activeFilters.length" class="active-filters" aria-label="Filtres actifs">
       <li v-for="filter in activeFilters" :key="filter.key">
         <button type="button" :aria-label="'Retirer le filtre ' + filter.label" @click="removeFilter(filter.key)">
-          {{ filter.label }} <span aria-hidden="true">×</span>
+          {{ filter.label }} <BaseIcon name="close" :size="14" />
         </button>
       </li>
       <li><button type="button" class="active-filters__clear" @click="clearAll">Tout effacer</button></li>
@@ -203,7 +199,7 @@ async function goToPage(page) {
         @toggle-favorite="favorites.toggle" />
       <nav v-if="pageCount > 1" class="pagination" aria-label="Pagination">
         <button type="button" class="pagination__step" :disabled="currentPage === 1"
-          @click="goToPage(currentPage - 1)">← Précédent</button>
+          @click="goToPage(currentPage - 1)"><BaseIcon name="arrow-left" :size="18" /> Précédent</button>
         <ol>
           <li v-for="n in pageCount" :key="n">
             <button type="button" :aria-current="n === currentPage ? 'page' : undefined"
@@ -211,7 +207,7 @@ async function goToPage(page) {
           </li>
         </ol>
         <button type="button" class="pagination__step" :disabled="currentPage === pageCount"
-          @click="goToPage(currentPage + 1)">Suivant →</button>
+          @click="goToPage(currentPage + 1)">Suivant <BaseIcon name="arrow-right" :size="18" /></button>
       </nav>
     </template>
 
@@ -237,7 +233,7 @@ async function goToPage(page) {
 .toolbar__search input::-webkit-search-cancel-button { display: none; }
 .toolbar__search-icon { position: absolute; top: 50%; left: .9rem; width: 1.15rem; height: 1.15rem;
   transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
-.toolbar__clear { position: absolute; top: 50%; right: .25rem; width: 44px; height: 44px; transform: translateY(-50%);
+.toolbar__clear { position: absolute; top: 50%; right: .25rem; display: grid; place-items: center; width: 44px; height: 44px; transform: translateY(-50%);
   border: 0; border-radius: 50%; background: transparent; color: var(--color-muted); font-size: 1.4rem; cursor: pointer; }
 .toolbar__clear:hover { color: var(--color-text); }
 .toolbar__sort, .toolbar__period { display: grid; gap: var(--space-1); min-width: 0; }
@@ -306,7 +302,7 @@ async function goToPage(page) {
 .pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
   gap: var(--space-2); margin-top: var(--space-8); }
 .pagination ol { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.pagination button { min-width: 44px; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border);
+.pagination button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 44px; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border);
   border-radius: .65rem; background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
 .pagination button:hover:not(:disabled) { border-color: var(--color-primary); }
 .pagination button[aria-current='page'] { border-color: var(--color-primary); background: var(--color-primary);

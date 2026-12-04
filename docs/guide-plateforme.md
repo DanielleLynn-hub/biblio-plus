@@ -125,6 +125,7 @@ biblio-plus/
 │   │   ├── NavDropdown.vue       # menu « Services » (survol, clic, Échap)
 │   │   ├── ThemeToggle.vue       # boutons thème clair/sombre et palette
 │   │   ├── BaseButton.vue        # bouton ou lien selon la prop « to »
+│   │   ├── BaseIcon.vue          # jeu d'icônes SVG (étoile, flèches, thème, menu, pause…)
 │   │   ├── BaseCard.vue          # carte générique à slots (media, défaut, footer)
 │   │   ├── BaseModal.vue         # modale : Teleport, piège du focus, Échap
 │   │   ├── BookCard.vue          # carte livre : couverture, statut, favori ; grille ou liste
@@ -455,6 +456,7 @@ Résultat attendu : *boutons, liens et contours de focus changent tous en même 
 | Composant | Props principales | Événements | Rôle |
 | --- | --- | --- | --- |
 | `BaseButton` | `variant` (`primary`, `ghost`), `to` | `click` natif | Bouton, ou lien `RouterLink` si `to` est fourni |
+| `BaseIcon` | `name`, `size`, `filled` | — | Icône SVG décorative ; le nom accessible est porté par le bouton |
 | `BaseCard` | — (slots `media`, défaut, `footer`) | — | Cadre de carte commun |
 | `BookCard` | `book`, `favorite`, `eager`, `layout` (`grid`, `list`) | `toggle-favorite` | Carte d’un livre |
 | `BookList` | `books`, `favorites`, `layout` | `toggle-favorite` | Grille animée de cartes |
@@ -540,9 +542,39 @@ function onKeydown(event) {
 </template>
 ```
 
+**Des icônes, pas des caractères.** Les symboles Unicode (☆ ☾ ☰ ←) s’affichent différemment selon le
+système et la police : sur certains téléphones, ils deviennent des émojis colorés. `BaseIcon` dessine des
+icônes SVG au trait, de la même épaisseur partout. Elles héritent de la couleur du texte (`currentColor`).
+Elles sont toujours `aria-hidden` : c’est le bouton qui porte le nom accessible.
+
+```vue
+<!-- utilisation -->
+<button type="button" :aria-pressed="favorite"
+  :aria-label="favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'">
+  <BaseIcon name="star" :filled="favorite" />
+</button>
+```
+
 **Le carrousel** respecte les règles d’accessibilité : boutons explicites, flèches du clavier, annonce
-vocale, pause au survol et au focus, bouton Pause, et **aucun défilement automatique** quand
-l’utilisateur a demandé à réduire les animations.
+vocale, pause au survol et au focus, et **aucun défilement automatique** quand l’utilisateur a demandé à
+réduire les animations. Ses contrôles forment une seule barre : précédent, indicateurs de position
+cliquables, suivant, et un bouton Pause en icône de 44 × 44 px. Sous 30 rem, les indicateurs passent sur
+leur propre ligne pour que rien ne se chevauche.
+
+```css
+/* src/components/BookCarousel.vue */
+.carousel__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.carousel__dots button { width: 24px; height: 44px; }         /* cible tactile suffisante */
+.carousel__dots button[aria-current='true'] span { width: 20px; background: var(--color-accent); }
+@media (max-width: 30rem) {
+  .carousel__dots { order: -1; flex-basis: 100%; }             /* indicateurs au-dessus des boutons */
+  .carousel__autoplay { margin-left: auto; }
+}
+```
+
+> Erreur corrigée : une règle `.carousel__controls button { width: 44px; height: 44px }` visait *tous* les
+> boutons de la barre, y compris « Pause », dont le texte débordait alors d’un cercle de 44 px. On cible
+> désormais une classe précise (`.carousel__icon-button`) plutôt qu’un sélecteur de type trop large.
 
 ```js
 // src/components/BookCarousel.vue (extrait)
@@ -1247,7 +1279,7 @@ Résultat attendu : *des lignes `[Core Web Vitals] LCP: … (good)` apparaissent
 | Type | Outil | Fichiers | Tests | Ce qui est vérifié |
 | --- | --- | --- | --- | --- |
 | Unitaires | Vitest + Vue Test Utils | 11 | 35 | Cartes, modale, carrousel, stores, thème, catalogue, Open Library, aperçus, contact, droits |
-| Navigateur | Playwright (Chromium) | 1 | 45 | 5 largeurs × 6 pages sans débordement, menu, thèmes, couvertures, carrousel, modale, lecteur, tri, filtres, URL |
+| Navigateur | Playwright (Chromium) | 1 | 48 | 5 largeurs × 6 pages sans débordement, menu, thèmes, couvertures, carrousel (contrôles sans chevauchement à 3 largeurs), modale, lecteur, tri, filtres, URL |
 
 ### Notions clés
 
@@ -1356,7 +1388,7 @@ npm run test:e2e -- --project=chromium
 npx playwright show-report
 ```
 
-Résultat attendu : *`45 passed` ; le rapport HTML détaille chaque test.*
+Résultat attendu : *`48 passed` ; le rapport HTML détaille chaque test.*
 
 ---
 
@@ -1520,6 +1552,7 @@ Résultat attendu : *`docs/guide-plateforme.pdf` est recréé, avec la paginatio
 
 - [ ] Aucun défilement horizontal de 320 à 1440 px.
 - [ ] Les couvertures sont entières à toutes les largeurs.
+- [ ] Les contrôles du carrousel (dont Pause) ne se chevauchent pas de 320 à 768 px.
 - [ ] Le menu burger, les filtres et la modale sont utilisables au clavier et au toucher.
 - [ ] Le menu et la modale se ferment avec Échap ; le focus est géré à l’ouverture et à la fermeture.
 - [ ] La recherche est temporisée et insensible aux accents ; les critères du catalogue sont dans l’URL.

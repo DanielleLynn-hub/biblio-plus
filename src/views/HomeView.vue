@@ -9,6 +9,7 @@ import SearchBar from '@/components/SearchBar.vue'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BookCarousel from '@/components/BookCarousel.vue'
+import BaseIcon from '@/components/BaseIcon.vue'
 
 const { books, loading, error, load } = useBooks()
 const query = ref('')
@@ -57,14 +58,14 @@ onMounted(async () => {
   <section class="hero">
     <div class="hero__inner">
       <div class="hero__copy">
-        <p class="hero__eyebrow"><span aria-hidden="true"></span> Biblio+ · votre espace de lecture</p>
-        <h1>Des histoires à vivre.<br />Des mondes à découvrir.</h1>
+        <p class="hero__eyebrow"><span aria-hidden="true"></span> Bibliothèque municipale · Biblio+</p>
+        <h1>Toute la bibliothèque, à portée de main.</h1>
         <p class="hero__intro">
-          Trouvez votre prochaine lecture, gardez vos favoris et lisez les œuvres disponibles en ligne.
+          Consultez le catalogue, vérifiez la disponibilité des ouvrages et lisez en ligne les œuvres du domaine public.
         </p>
         <SearchBar v-model="query" @search="searchCatalogue" />
         <div class="hero__actions">
-          <RouterLink class="hero__cta" to="/catalogue">Explorer les livres <span aria-hidden="true">→</span></RouterLink>
+          <RouterLink class="hero__cta" to="/catalogue">Explorer le catalogue <BaseIcon name="arrow-right" :size="18" /></RouterLink>
           <span>{{ books.length }} livres à découvrir</span>
         </div>
         <nav v-if="categories.length" class="hero__genres" aria-label="Explorer par genre">
@@ -83,11 +84,11 @@ onMounted(async () => {
           <span>À la une</span>
         </RouterLink>
         <div class="hero__spotlight-copy">
-          <p>La sélection du moment</p>
+          <p>Texte intégral en ligne</p>
           <h2>{{ spotlight.title }}</h2>
           <span>{{ spotlight.author }}</span>
           <RouterLink :to="{ name: 'book', params: { id: spotlight.id } }">
-            Découvrir le livre <span aria-hidden="true">↗</span>
+            Voir la fiche <BaseIcon name="arrow-up-right" :size="16" />
           </RouterLink>
         </div>
       </article>
@@ -116,7 +117,7 @@ onMounted(async () => {
     <section class="home-section" aria-labelledby="favorites-title">
       <div class="home-section__heading">
         <div>
-          <p class="section-eyebrow">Votre prochaine obsession</p>
+          <p class="section-eyebrow">La sélection</p>
           <h2 id="favorites-title">Coups de cœur</h2>
         </div>
         <RouterLink to="/catalogue">Voir tout le catalogue</RouterLink>
@@ -140,7 +141,7 @@ onMounted(async () => {
       <div class="home-section__heading">
         <div>
           <p class="section-eyebrow">À feuilleter</p>
-          <h2 id="available-title">À découvrir en rayon</h2>
+          <h2 id="available-title">Disponibles en rayon</h2>
           <p>{{ availableCount }} titres disponibles selon les informations du catalogue.</p>
         </div>
         <RouterLink to="/catalogue">Voir le catalogue</RouterLink>
