@@ -1,9 +1,10 @@
 <script setup>
 const model = defineModel({ type: String, default: '' })
+const emit = defineEmits(['search'])
 </script>
 
 <template>
-  <form class="search" role="search" @submit.prevent>
+  <form class="search" role="search" @submit.prevent="emit('search', model)">
     <label for="q" class="search__label">Rechercher un livre</label>
     <input id="q" v-model="model" class="search__input" type="search" placeholder="Titre, auteur…" />
   </form>

@@ -16,7 +16,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "build:deploy": "npm run build && (storybook build -o dist/storybook || echo \"Storybook non construit : site publie sans\")",
-    "build:netlify": "npm run build:deploy"
+    "build:netlify": "npm run build:deploy",
+    "docs:pdf": "node scripts/build-guide-pdf.mjs"
   },
   "dependencies": {
     "pinia": "^4.0.3",

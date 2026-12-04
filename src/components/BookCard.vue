@@ -5,12 +5,13 @@ defineProps({
   book: { type: Object, required: true },
   favorite: { type: Boolean, default: false },
   eager: { type: Boolean, default: false }, // première(s) couverture(s) : pas de chargement différé
+  layout: { type: String, default: 'grid' }, // grid | list
 })
 const emit = defineEmits(['toggle-favorite'])
 </script>
 
 <template>
-  <BaseCard>
+  <BaseCard :class="['book-card', 'book-card--' + layout]">
     <template #media>
       <div class="book-card__art">
         <img class="book-card__cover" :src="book.cover" width="200" height="300"
@@ -42,11 +43,15 @@ const emit = defineEmits(['toggle-favorite'])
 </template>
 
 <style scoped>
-.book-card__art { position: relative; display: grid; height: clamp(17rem, 32vw, 21rem);
-  place-items: center; overflow: hidden; background: linear-gradient(145deg, var(--color-tint), var(--color-brand)); }
-.book-card__cover { display: block; width: auto; height: calc(100% - var(--space-4)); max-width: 82%;
-  aspect-ratio: 2 / 3; object-fit: contain; object-position: center; border-radius: .25rem;
-  box-shadow: var(--shadow-hover); }
+/* Cadre de proportion fixe : la couverture y est toujours entière (object-fit: contain), quelle que
+   soit la largeur de l'écran ou les proportions de l'image. drop-shadow suit les pixels visibles. */
+.book-card__art { position: relative; aspect-ratio: 4 / 5; max-height: 26rem; overflow: hidden;
+  background: linear-gradient(145deg, var(--color-tint), var(--color-brand)); }
+.book-card__cover { position: absolute; top: 2.75rem; left: var(--space-4);
+  width: calc(100% - 2 * var(--space-4)); height: calc(100% - 2.75rem - var(--space-4));
+  object-fit: contain; object-position: center; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .22));
+  transition: transform .3s ease; }
+.base-card:hover .book-card__cover { transform: translateY(-3px) scale(1.02); }
 .book-card__genre { position: absolute; top: var(--space-3); left: var(--space-3);
   padding: .3rem .65rem; border-radius: 999px; background: var(--color-surface);
   color: var(--color-text); font-size: .72rem; font-weight: 700; }
@@ -68,4 +73,19 @@ const emit = defineEmits(['toggle-favorite'])
   color: var(--color-primary); font-size: 1.2rem; cursor: pointer; }
 .book-card__fav:hover, .book-card__fav[aria-pressed='true'] { border-color: var(--color-primary);
   background: var(--color-primary); color: var(--color-primary-contrast); }
+
+/* Disposition « liste » : couverture à gauche, informations à droite */
+.book-card--list { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); }
+.book-card--list .book-card__art { height: 100%; min-height: 11rem; max-height: none; aspect-ratio: auto; }
+.book-card--list .book-card__cover { top: var(--space-3); left: var(--space-2);
+  width: calc(100% - 2 * var(--space-2)); height: calc(100% - 2 * var(--space-3)); }
+.book-card--list .book-card__genre { display: none; }
+.book-card--list :deep(.base-card__body) { padding: var(--space-4); }
+.book-card--list .book-card__summary { min-height: 0; }
+@media (min-width: 48rem) {
+  .book-card--list { grid-template-columns: 10rem minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-card__cover { transition: none; }
+}
 </style>

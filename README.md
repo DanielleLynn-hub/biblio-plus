@@ -6,11 +6,13 @@ Plateforme de lecture Biblio+ (Vue 3 + Vite) : catalogue, recherche, favoris, fi
 - Dépôt : https://github.com/DanielleLynn-hub/biblio-plus
 - Cadrage et backlog : [docs/cadrage-et-backlog.md](docs/cadrage-et-backlog.md)
 - Audit et revue de code : [REVUE.md](REVUE.md)
-- Guide de la plateforme : [docs/guide-technique.md](docs/guide-technique.md)
+- **Guide de la plateforme** (architecture, code, tests, déploiement, structure) : [docs/guide-plateforme.md](docs/guide-plateforme.md) · [version PDF](docs/guide-plateforme.pdf)
 
 ## Fonctionnalités
 
-- Accueil avec recherche et « coups de cœur », catalogue avec recherche, filtre par catégorie, tri et pagination.
+- Accueil avec recherche (Entrée ouvre le catalogue), chiffres clés et carrousel des « coups de cœur ».
+- Catalogue professionnel : recherche insensible aux accents, 7 tris (pertinence, titre A→Z / Z→A, auteur par nom, parution récente / ancienne, disponibles d’abord), catégories avec compteurs, filtres disponibilité et époque, filtres actifs supprimables, vue grille / liste, pagination numérotée ; tous les critères sont conservés dans l’URL (lien partageable).
+- Couvertures toujours affichées en entier, de 320 à 1440 px.
 - Fiche détaillée d'un livre (`/livres/:id`), page 404, formulaire de contact accessible (aucun service d’envoi n’est configuré).
 - Fiche livre avec aperçu officiel Google Livres lorsqu’il est disponible, choix d’édition/ISBN et notice Open Library ; l’accès dépend des droits, du pays et de la disponibilité de l’API.
 - Guides de lecture originaux pour les livres du catalogue ; lecture chapitre par chapitre de *Germinal* et *Les Misérables*, œuvres du domaine public chargées depuis Wikisource.
@@ -41,6 +43,7 @@ npm run test:e2e -- --project=chromium # tests navigateur (Playwright)
 npm run lint             # ESLint + Oxlint
 npm run storybook        # documentation des composants : http://localhost:6006
 npm run build:deploy     # site + Storybook (dist/storybook)
+npm run docs:pdf         # régénère docs/guide-plateforme.pdf
 ```
 
 ### Tests et validation
@@ -70,7 +73,7 @@ sur les pushes et pull requests de `main`.
 src/
   assets/       tokens.css (thèmes et palettes) et base.css (styles globaux)
   components/   composants réutilisables (+ fichiers .stories.js)
-  composables/  useBooks, useFavorites, useTheme, useOpenLibrary, useBookPreview
+  composables/  useBooks, useCatalogue (recherche, filtres, tri), useDebounce, useFavorites, useTheme, useOpenLibrary, useBookPreview
   router/       routes et garde de navigation
   stores/       état Pinia : favoris et demandes de retrait locales
   data/         guides de lecture, extraits publics, droits et sources
@@ -79,7 +82,8 @@ public/
   data/books.json   catalogue de la bibliothèque (13 livres)
   covers/           couvertures
 e2e/                tests navigateur responsives
-docs/               cadrage, maquettes et guide technique
+docs/               cadrage, maquettes, guide de la plateforme (.md et .pdf)
+scripts/            build-guide-pdf.mjs (npm run docs:pdf)
 ```
 
 ## Storybook : documentation des composants

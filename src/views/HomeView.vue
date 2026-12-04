@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useBooks } from '@/composables/useBooks'
 import { useFavoritesStore } from '@/stores/favorites'
-import { readingProgressKey } from '@/data/bookContent'
+import { normalize } from '@/composables/useCatalogue'
+import { bookContent, readingProgressKey } from '@/data/bookContent'
 import SearchBar from '@/components/SearchBar.vue'
 import BookList from '@/components/BookList.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
@@ -19,13 +20,23 @@ const resumeBook = computed(() => books.value.find(
 ))
 const featured = computed(() =>
   books.value
-    .filter((book) => (book.title + ' ' + book.author)
-      .toLowerCase().includes(query.value.trim().toLowerCase()))
+    .filter((book) => normalize(book.title + ' ' + book.author).includes(normalize(query.value)))
     .slice(0, 5),
 )
 const available = computed(() => books.value.filter((book) => book.available).slice(0, 4))
 const availableCount = computed(() => books.value.filter((book) => book.available).length)
 const categories = computed(() => [...new Set(books.value.map((book) => book.category))])
+const router = useRouter()
+const stats = computed(() => [
+  { value: books.value.length, label: 'ouvrages au catalogue' },
+  { value: categories.value.length, label: 'univers de lecture' },
+  { value: availableCount.value, label: 'titres disponibles' },
+  { value: Object.keys(bookContent).length, label: 'œuvres intégrales à lire en ligne' },
+])
+function searchCatalogue(value) {
+  const q = value.trim()
+  router.push({ name: 'catalogue', query: q ? { q } : {} })
+}
 const categoryCounts = computed(() => categories.value.map((category) => ({
   name: category,
   count: books.value.filter((book) => book.category === category).length,
@@ -51,7 +62,7 @@ onMounted(async () => {
         <p class="hero__intro">
           Trouvez votre prochaine lecture, gardez vos favoris et lisez les œuvres disponibles en ligne.
         </p>
-        <SearchBar v-model="query" />
+        <SearchBar v-model="query" @search="searchCatalogue" />
         <div class="hero__actions">
           <RouterLink class="hero__cta" to="/catalogue">Explorer les livres <span aria-hidden="true">→</span></RouterLink>
           <span>{{ books.length }} livres à découvrir</span>
@@ -84,6 +95,13 @@ onMounted(async () => {
   </section>
 
   <div class="page home-content">
+    <ul v-if="books.length" class="stats" aria-label="Biblio+ en chiffres">
+      <li v-for="item in stats" :key="item.label">
+        <strong>{{ item.value }}</strong>
+        <span>{{ item.label }}</span>
+      </li>
+    </ul>
+
     <section v-if="resumeBook" class="resume-card" aria-labelledby="resume-title">
       <div>
         <p class="resume-card__eyebrow">Votre lecture reprend ici</p>
@@ -228,6 +246,17 @@ onMounted(async () => {
 .category-grid a span:first-child { font-family: var(--font-title); font-size: var(--fs-300); font-weight: 700; }
 .category-grid a span:last-child { color: var(--color-muted); }
 .home-error { padding: var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4);
+  margin: calc(-1 * clamp(var(--space-8), 6vw, 4rem) - 2rem) 0 0; padding: var(--space-4); list-style: none;
+  position: relative; z-index: 2; border: 1px solid var(--color-border); border-radius: 1rem;
+  background: var(--color-surface); box-shadow: var(--shadow-hover); }
+.stats li { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+.stats strong { color: var(--color-primary); font: 700 clamp(1.8rem, 3vw, 2.4rem)/1 var(--font-title); }
+.stats span { color: var(--color-muted); font-size: .85rem; }
+@media (min-width: 48rem) {
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--space-6); }
+  .stats li + li { border-left: 1px solid var(--color-border); padding-left: var(--space-6); }
+}
 .availability-note { margin-top: var(--space-4); color: var(--color-muted); font-size: .82rem; }
 @media (min-width: 40em) {
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

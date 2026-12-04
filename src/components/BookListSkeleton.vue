@@ -22,7 +22,7 @@ defineProps({ count: { type: Number, default: 8 } })
   border-radius: var(--radius); display: grid; gap: var(--space-2); }
 .skeleton__cover, .skeleton__line { background: var(--color-tint); border-radius: var(--space-2);
   animation: pulse 1.4s ease-in-out infinite; }
-.skeleton__cover { aspect-ratio: 2 / 3; }
+.skeleton__cover { aspect-ratio: 4 / 5; max-height: 26rem; }
 .skeleton__line { height: 1rem; }
 .skeleton__line--short { width: 60%; }
 @keyframes pulse { 50% { opacity: 0.5; } }

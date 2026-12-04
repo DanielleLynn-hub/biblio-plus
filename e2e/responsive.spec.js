@@ -199,3 +199,55 @@ test('chaque livre du catalogue ouvre une fiche et des sources de lecture', asyn
     )
   }
 })
+
+test('le catalogue trie, filtre et conserve les critères dans l’URL', async ({ page }) => {
+  await page.goto('/catalogue')
+  await page.getByLabel('Trier par').selectOption('year-desc')
+  await expect(page).toHaveURL(/tri=year-desc/)
+  // On attend la fin de l'animation de la liste (les cartes sortantes restent un instant dans le DOM)
+  await expect.poll(async () => {
+    const years = (await page.locator('.book-card__meta').allTextContents())
+      .map((text) => Number(text.match(/\d{4}/)[0]))
+    return years.length === 8 && years.every((year, i) => i === 0 || years[i - 1] >= year)
+  }).toBe(true)
+
+  await page.getByRole('button', { name: /^Roman/ }).click()
+  await page.getByLabel('Disponibles').check({ force: true })
+  await expect(page).toHaveURL(/category=Roman/)
+  await expect(page).toHaveURL(/dispo=available/)
+  await expect(page.locator('.book-card__status--off')).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Filtres actifs' })).toContainText('Roman')
+
+  // Le lien est partageable : on recharge et les critères sont restaurés
+  await page.reload()
+  await expect(page.getByLabel('Trier par')).toHaveValue('year-desc')
+  await expect(page.getByRole('button', { name: /^Roman/ })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await expect(page.getByRole('list', { name: 'Filtres actifs' })).toHaveCount(0)
+})
+
+test('la recherche ignore les accents et la touche Entrée de l’accueil ouvre le catalogue', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Rechercher un livre').fill('emile zola')
+  await page.getByLabel('Rechercher un livre').press('Enter')
+  await expect(page).toHaveURL(/\/catalogue\?q=emile/)
+  await expect(page.locator('.book-card__title')).toHaveText(['Germinal'])
+})
+
+for (const width of [320, 375, 768, 1440]) {
+  test(`les couvertures du catalogue sont entières à ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/catalogue')
+    const covers = page.locator('.book-card__cover')
+    await expect(covers.first()).toBeVisible()
+    const results = await covers.evaluateAll((images) => images.map((image) => {
+      const frame = image.closest('.book-card__art').getBoundingClientRect()
+      const box = image.getBoundingClientRect()
+      return box.top >= frame.top && box.bottom <= frame.bottom + 0.5
+        && box.left >= frame.left && box.right <= frame.right + 0.5
+        && getComputedStyle(image).objectFit === 'contain'
+    }))
+    expect(results.every(Boolean)).toBe(true)
+  })
+}
