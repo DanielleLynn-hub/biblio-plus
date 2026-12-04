@@ -24,39 +24,156 @@ for (const viewport of viewports) {
   }
 }
 
-test('le menu burger est utilisable sur mobile', async ({ page }) => {
+test('le menu mobile est aligné avec la marque et se ferme après navigation', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await page.goto('/')
   const menuButton = page.getByRole('button', { name: 'Menu' })
   const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
+  const header = page.locator('.app-header')
+  const actions = page.locator('.app-header__actions')
+
   await expect(menuButton).toBeVisible()
   await expect(navigation).toBeHidden()
+  const headerBox = await header.boundingBox()
+  const actionsBox = await actions.boundingBox()
+  expect(actionsBox.x).toBeGreaterThan(headerBox.x + headerBox.width / 2)
+
   await menuButton.click()
   await expect(navigation).toBeVisible()
+  await navigation.getByRole('link', { name: 'Catalogue', exact: true }).click()
+  await expect(navigation).toBeHidden()
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('la palette historique se combine avec le thème sombre et reste mémorisée', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+
+  const paletteButton = page.getByRole('button', {
+    name: 'Palette forêt active. Activer la palette rose et lavande.',
+  })
+  await paletteButton.click()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('biblio-plus:palette')))
+    .toBe('rose')
+
+  await page.getByRole('button', { name: 'Thème sombre' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose')
+})
+
+test('les couvertures sont chargées, entières et lisibles sur mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/catalogue')
+  const cover = page.locator('.book-card__cover').first()
+
+  await expect.poll(() => cover.evaluate((image) => image.complete && image.naturalWidth > 0))
+    .toBe(true)
+  const dimensions = await cover.evaluate((image) => {
+    const rect = image.getBoundingClientRect()
+    return {
+      width: rect.width,
+      height: rect.height,
+      objectFit: getComputedStyle(image).objectFit,
+    }
+  })
+
+  expect(dimensions.width).toBeGreaterThanOrEqual(140)
+  expect(dimensions.height).toBeGreaterThanOrEqual(240)
+  expect(dimensions.objectFit).toBe('contain')
+})
+
+test('le contrôle de pause reste visible et dans le carrousel sur petit écran', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  const carousel = page.locator('.carousel')
+  const pauseButton = page.getByRole('button', { name: 'Mettre en pause le défilement automatique' })
+  await expect(pauseButton).toBeVisible()
+
+  const carouselBox = await carousel.boundingBox()
+  const buttonBox = await pauseButton.boundingBox()
+  expect(buttonBox.height).toBeGreaterThanOrEqual(44)
+  expect(buttonBox.x).toBeGreaterThanOrEqual(carouselBox.x)
+  expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(carouselBox.x + carouselBox.width)
 })
 
 test('la modale de reservation capture puis restitue le focus', async ({ page }) => {
   await page.goto('/livres/3')
-  const reserveButton = page.getByRole('button', { name: 'Réserver', exact: true })
+  const reserveButton = page.getByRole('button', { name: 'Demander un retrait', exact: true })
   await expect(reserveButton).toBeEnabled()
   await reserveButton.click()
 
-  const dialog = page.getByRole('dialog', { name: 'Réserver ce livre' })
+  const dialog = page.getByRole('dialog', { name: 'Demander un retrait' })
   await expect(dialog).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(reserveButton).toBeFocused()
 })
 
-test('la fiche et le lecteur affichent le passage et sa source', async ({ page }) => {
+test('la demande locale ne collecte aucune coordonnée et ne prétend pas réserver le livre', async ({ page }) => {
+  await page.goto('/livres/3')
+  await page.getByRole('button', { name: 'Demander un retrait', exact: true }).click()
+
+  await expect(page.getByText(/cette demande ne sera pas transmise/)).toBeVisible()
+  await expect(page.getByLabel('Nom')).toHaveCount(0)
+  await expect(page.getByLabel('Adresse e-mail')).toHaveCount(0)
+  await page.getByLabel('Date de retrait').fill('2099-01-15')
+  await page.getByRole('button', { name: 'Enregistrer la demande' }).click()
+
+  await expect(page.locator('.book__confirmation')).toContainText('n’a pas été transmise')
+  const savedRequests = await page.evaluate(() => JSON.parse(localStorage.getItem('biblio:reservations')))
+  expect(savedRequests).toHaveLength(1)
+  expect(savedRequests[0]).toMatchObject({ bookId: 3, pickupDate: '2099-01-15' })
+  expect(savedRequests[0]).not.toHaveProperty('name')
+  expect(savedRequests[0]).not.toHaveProperty('email')
+})
+
+test('la fiche propose un guide original et le lecteur charge le chapitre légal avec sa source', async ({ page }) => {
+  await page.route(/^https:\/\/fr\.wikisource\.org\/w\/api\.php/, async (route) => {
+    const requestUrl = new URL(route.request().url())
+    const pageName = requestUrl.searchParams.get('page')
+    const html = pageName === 'Les Misérables'
+      ? '<div class="mw-parser-output"><a href="/wiki/Les_Mis%C3%A9rables/Tome_1/Livre_2/06">VI : Jean Valjean</a><script>window.injected = true</script></div>'
+      : '<div class="mw-parser-output"><h2>Chapitre VI : Jean Valjean</h2><p>Un passage public à lire.<script>window.injected = true</script></p></div>'
+    await route.fulfill({ json: { parse: { text: { '*': html } } } })
+  })
+
   await page.goto('/livres/3')
   await expect(page.getByRole('heading', { name: 'Les Misérables', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Un extrait pour commencer' })).toBeVisible()
-  await page.getByRole('link', { name: 'Lire ou chercher un extrait' }).click()
-  await expect(page.getByRole('heading', { name: 'Chapitre I : Monsieur Myriel' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Lire le texte intégral sur Wikisource' })).toHaveAttribute(
-    'href',
-    'https://fr.wikisource.org/wiki/Les_Mis%C3%A9rables',
+  await expect(page.getByRole('heading', { name: 'Pourquoi le lire ?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Entrer dans l’histoire' })).toBeVisible()
+  await page.getByRole('link', { name: 'Découvrir la lecture' }).click()
+  await page.getByRole('button', { name: 'Commencer la lecture' }).click()
+  await expect(page.getByRole('heading', { name: 'VI : Jean Valjean' })).toBeVisible()
+  await expect(page.getByText('Un passage public à lire.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Consulter l’édition source sur Wikisource' })).toHaveAttribute(
+    'href', 'https://fr.wikisource.org/wiki/Les_Mis%C3%A9rables',
   )
+  expect(await page.evaluate(() => window.injected)).toBeUndefined()
+})
+
+test('le lecteur extrait les parties et chapitres de Germinal sans interpréter le HTML distant', async ({ page }) => {
+  await page.route(/^https:\/\/fr\.wikisource\.org\/w\/api\.php/, (route) => route.fulfill({
+    json: {
+      parse: {
+        text: {
+          '*': '<div class="mw-parser-output"><h2>Première partie</h2><h3>I</h3><p>Une phrase de lecture.<script>window.injected = true</script></p><h3>II</h3><p>La suite du chapitre.</p></div>',
+        },
+      },
+    },
+  }))
+  await page.goto('/lire/2')
+  await page.getByRole('button', { name: 'Commencer la lecture' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Chapitre I' })).toBeVisible()
+  await expect(page.getByText('Une phrase de lecture.', { exact: true })).toBeVisible()
+  await expect(page.locator('.reader__chapter-count')).toHaveText('2')
+  await page.getByRole('button', { name: 'Suivant →' }).click()
+  await expect(page.getByRole('heading', { name: 'Chapitre II' })).toBeVisible()
+  const progress = await page.evaluate(() => JSON.parse(localStorage.getItem('biblio:reading-progress')))
+  expect(progress).toMatchObject({ bookId: 2, sourcePage: 'work-2' })
+  await page.getByRole('button', { name: '← Précédent' }).click()
+  await expect(page.getByRole('heading', { name: 'Chapitre I' })).toBeVisible()
+  expect(await page.evaluate(() => window.injected)).toBeUndefined()
 })
 
 test('chaque livre du catalogue ouvre une fiche et des sources de lecture', async ({ page }) => {
@@ -66,8 +183,16 @@ test('chaque livre du catalogue ouvre une fiche et des sources de lecture', asyn
   for (const book of books) {
     await page.goto(`/livres/${book.id}`)
     await expect(page.getByRole('heading', { name: book.title, level: 1 })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Lire ou chercher un extrait' })).toBeVisible()
-    const preview = page.getByRole('region', { name: 'Aperçu légal dans Biblio+' })
+    await expect(page.getByRole('link', { name: 'Découvrir la lecture' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pourquoi le lire ?' })).toBeVisible()
+    const previewDetails = page.locator('.book__official-preview')
+    if ([2, 3].includes(book.id)) {
+      await expect(previewDetails).toHaveCount(0)
+      continue
+    }
+    await previewDetails.locator('summary').click()
+    const preview = page.locator('.book-preview')
+    await expect(preview).toBeVisible()
     await expect(preview.getByRole('link', { name: 'Google Livres' })).toHaveAttribute(
       'href',
       new RegExp(encodeURIComponent(book.title)),

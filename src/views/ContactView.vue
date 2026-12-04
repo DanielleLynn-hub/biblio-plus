@@ -4,7 +4,7 @@ import BaseButton from '@/components/BaseButton.vue'
 
 const form = reactive({ name: '', email: '', message: '' })
 const touched = reactive({ name: false, email: false, message: false })
-const sent = ref(false)
+const validated = ref(false)
 
 const errors = computed(() => ({
   name: form.name.trim().length < 2 ? 'Votre nom est requis.' : '',
@@ -16,14 +16,19 @@ const isValid = computed(() => Object.values(errors.value).every((e) => !e))
 function submit() {
   Object.keys(touched).forEach((k) => (touched[k] = true))
   if (!isValid.value) return
-  sent.value = true // simulation : aucun back-end dans ce projet
+  validated.value = true
 }
 </script>
 
 <template>
   <div class="page">
     <h1>Contact</h1>
-    <p v-if="sent" role="status">Merci, votre message a bien été envoyé.</p>
+    <p class="contact__notice">
+      Ce formulaire n’est pas relié à un service d’envoi. Les informations saisies ne sont ni enregistrées ni transmises.
+    </p>
+    <p v-if="validated" role="status">
+      Les champs sont valides, mais votre message n’a pas été envoyé car aucun service d’envoi n’est configuré.
+    </p>
     <form v-else novalidate @submit.prevent="submit">
       <div class="field">
         <label for="name">Nom</label>
@@ -48,7 +53,12 @@ function submit() {
           {{ errors.message }}
         </p>
       </div>
-      <BaseButton type="submit">Envoyer</BaseButton>
+      <BaseButton type="submit">Valider les champs</BaseButton>
     </form>
   </div>
 </template>
+
+<style scoped>
+.contact__notice { max-width: 42rem; margin-bottom: var(--space-6); padding: var(--space-3);
+  border-left: 3px solid var(--color-accent); background: var(--color-tint); color: var(--color-muted); }
+</style>

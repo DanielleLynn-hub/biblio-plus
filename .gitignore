@@ -38,3 +38,9 @@ __screenshots__/
 # Vite
 *.timestamp-*-*.mjs
 storybook-static
+
+# Playwright
+playwright-report/
+test-results/
+captures/
+blob-report/

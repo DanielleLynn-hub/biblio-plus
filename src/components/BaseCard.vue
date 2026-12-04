@@ -13,9 +13,10 @@
 <style scoped>
 .base-card { height: 100%; overflow: hidden; background: var(--color-surface);
   border: 1px solid var(--color-border); border-radius: var(--radius); box-shadow: var(--shadow);
-  transition: transform 0.15s, box-shadow 0.15s; }
-.base-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-.base-card__body { padding: var(--space-4); }
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.base-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  box-shadow: var(--shadow-hover); }
+.base-card__body { padding: var(--space-4) var(--space-4) var(--space-6); }
 .base-card__footer { padding: 0 var(--space-4) var(--space-4); }
 @media (prefers-reduced-motion: reduce) {
   .base-card { transition: none; }

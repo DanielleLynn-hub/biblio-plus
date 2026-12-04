@@ -44,29 +44,38 @@ watch(() => route.query.category, (value) => {
 
 <template>
   <div class="page">
-    <h1>Catalogue</h1>
+    <header class="catalogue__intro">
+      <p class="catalogue__eyebrow">Trouvez votre prochaine lecture</p>
+      <h1>Le catalogue</h1>
+      <p>Des romans aux grands essais, parcourez une sélection pour chaque envie.</p>
+    </header>
 
-    <div class="catalogue__controls">
-      <div class="field">
-        <label for="search">Rechercher</label>
-        <input id="search" v-model="rawQuery" type="search" placeholder="Titre, auteur…" />
+    <section class="catalogue__toolbar" aria-label="Filtrer le catalogue">
+      <div class="catalogue__controls">
+        <div class="field">
+          <label for="search">Titre ou auteur</label>
+          <input id="search" v-model="rawQuery" type="search" placeholder="Ex. Victor Hugo" />
+        </div>
+        <div class="field">
+          <label for="category">Univers</label>
+          <select id="category" v-model="category">
+            <option value="">Tous les univers</option>
+            <option v-for="c in categories" :key="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sort">Classer par</label>
+          <select id="sort" v-model="sort">
+            <option value="title">Titre</option>
+            <option value="author">Auteur</option>
+            <option value="year">Année</option>
+          </select>
+        </div>
       </div>
-      <div class="field">
-        <label for="category">Catégorie</label>
-        <select id="category" v-model="category">
-          <option value="">Toutes</option>
-          <option v-for="c in categories" :key="c">{{ c }}</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="sort">Trier par</label>
-        <select id="sort" v-model="sort">
-          <option value="title">Titre</option>
-          <option value="author">Auteur</option>
-          <option value="year">Année</option>
-        </select>
-      </div>
-    </div>
+      <p class="catalogue__availability">
+        Les statuts de disponibilité sont indicatifs et ne sont pas synchronisés avec une bibliothèque.
+      </p>
+    </section>
 
     <BookListSkeleton v-if="loading" />
     <div v-else-if="error" role="alert">
@@ -89,7 +98,22 @@ watch(() => route.query.category, (value) => {
 </template>
 
 <style scoped>
-.catalogue__controls { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: end; }
+.catalogue__intro { margin-bottom: var(--space-6); }
+.catalogue__eyebrow { margin-bottom: var(--space-2); color: var(--color-primary);
+  font-size: .75rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.catalogue__intro h1 { margin: 0; }
+.catalogue__intro > p:last-child { max-width: 42rem; color: var(--color-muted); }
+.catalogue__toolbar { margin-bottom: var(--space-8); padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); box-shadow: var(--shadow); }
+.catalogue__controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr) minmax(10rem, 1fr);
+  align-items: end; gap: var(--space-4); }
+.catalogue__controls .field { margin-bottom: 0; }
+.catalogue__controls input, .catalogue__controls select { min-height: 46px; }
+.catalogue__availability { margin: var(--space-3) 0 0; color: var(--color-muted); font-size: .8rem; }
 .catalogue__pagination { display: flex; justify-content: center; align-items: center;
-  gap: var(--space-4); margin-top: var(--space-6); }
+  flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-8); }
+@media (max-width: 48rem) {
+  .catalogue__controls { grid-template-columns: 1fr; gap: 0; }
+  .catalogue__toolbar { padding: var(--space-4); }
+}
 </style>

@@ -22,25 +22,53 @@ const relatedBooks = computed(() => books.value
   .slice(0, 4))
 const reservationOpen = ref(false)
 const confirmed = ref(false)
-const reservation = reactive({ name: '', email: '', pickupDate: '' })
-const touched = reactive({ name: false, email: false, pickupDate: false })
+const formError = ref('')
+const reservation = reactive({ pickupDate: '' })
+const touched = reactive({ pickupDate: false })
+const pickupDateMin = (() => {
+  const date = new Date()
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset())
+  return date.toISOString().slice(0, 10)
+})()
 const errors = computed(() => ({
-  name: reservation.name.trim().length < 2 ? 'Votre nom est requis.' : '',
-  email: /^\S+@\S+\.\S+$/.test(reservation.email) ? '' : 'Adresse e-mail invalide.',
-  pickupDate: reservation.pickupDate ? '' : 'Choisissez une date de retrait.',
+  pickupDate: !reservation.pickupDate
+    ? 'Choisissez une date de retrait.'
+    : reservation.pickupDate < pickupDateMin
+      ? 'La date doit être aujourd’hui ou ultérieure.'
+      : '',
 }))
+
+function clearReservationForm() {
+  Object.assign(reservation, { pickupDate: '' })
+  Object.keys(touched).forEach((key) => { touched[key] = false })
+  formError.value = ''
+}
+
+function openReservation() {
+  confirmed.value = false
+  clearReservationForm()
+  reservationOpen.value = true
+}
+
+function closeReservation() {
+  reservationOpen.value = false
+  clearReservationForm()
+}
 
 function submitReservation() {
   Object.keys(touched).forEach((key) => { touched[key] = true })
   if (Object.values(errors.value).some(Boolean)) return
-  reservations.add({
-    bookId: book.value.id,
-    name: reservation.name,
-    email: reservation.email,
-    pickupDate: reservation.pickupDate,
-  })
+
+  try {
+    reservations.add({ bookId: book.value.id, pickupDate: reservation.pickupDate })
+  } catch (error) {
+    console.error('Impossible d’enregistrer la demande locale :', error)
+    formError.value = 'La demande n’a pas pu être enregistrée dans ce navigateur. Réessaie.'
+    return
+  }
+
   confirmed.value = true
-  reservationOpen.value = false
+  closeReservation()
 }
 
 onMounted(async () => {
@@ -82,18 +110,20 @@ onMounted(async () => {
           </dl>
           <p class="book__summary">{{ book.summary }}</p>
           <p class="book__status" :class="{ 'book__status--off': !book.available }">
-            {{ book.available ? '✔ Disponible' : '✖ Emprunté' }}
+            <span class="book__status-dot" aria-hidden="true"></span>
+            {{ book.available ? 'Disponible' : 'Actuellement emprunté' }}
           </p>
+          <p class="book__availability-note">Disponibilité indicative, non synchronisée avec le système de prêts.</p>
           <div class="book__actions">
             <RouterLink class="book__button" :to="{ name: 'reader', params: { id: book.id } }">
-              Lire ou chercher un extrait
+              Découvrir la lecture
             </RouterLink>
             <BaseButton
               type="button"
               :disabled="!book.available"
-              @click="reservationOpen = true"
+              @click="openReservation"
             >
-              Réserver
+              Demander un retrait
             </BaseButton>
             <BaseButton
               variant="ghost"
@@ -105,17 +135,32 @@ onMounted(async () => {
             </BaseButton>
           </div>
           <p v-if="confirmed" class="book__confirmation" role="status">
-            Votre réservation a été enregistrée.
+            Votre demande est enregistrée dans ce navigateur pour « {{ book.title }} », mais n’a pas été transmise.
           </p>
         </div>
       </article>
 
-      <BookPreview :book="book" />
+      <details v-if="!rights.content" class="book__official-preview">
+        <summary>Consulter l’aperçu officiel et les éditions disponibles</summary>
+        <BookPreview :book="book" />
+      </details>
+
+      <section class="book__guide" aria-labelledby="book-guide-title">
+        <div>
+          <p class="book__category">La promesse du livre</p>
+          <h2 id="book-guide-title">Pourquoi le lire ?</h2>
+        </div>
+        <p>{{ rights.guide.pitch }}</p>
+        <ul class="book__themes">
+          <li v-for="theme in rights.guide.themes" :key="theme">{{ theme }}</li>
+        </ul>
+        <p class="book__question"><strong>Une question à emporter</strong>{{ rights.guide.question }}</p>
+      </section>
 
       <section class="book__excerpt" aria-labelledby="excerpt-title">
         <div>
-          <p class="book__category">Repère de lecture</p>
-          <h2 id="excerpt-title">{{ rights.content ? 'Un extrait pour commencer' : 'Trouver un extrait autorisé' }}</h2>
+          <p class="book__category">{{ rights.content ? 'Premières lignes' : 'Lire un extrait légalement' }}</p>
+          <h2 id="excerpt-title">{{ rights.content ? 'Entrer dans l’histoire' : 'Aperçu autorisé' }}</h2>
         </div>
         <blockquote v-if="rights.content">
           <p>{{ rights.content.excerpt }}</p>
@@ -128,9 +173,7 @@ onMounted(async () => {
           </a>
         </p>
         <p v-else>
-          Le catalogue local ne précise pas l’édition ni la pagination. Pour ne pas reproduire de texte protégé
-          sans autorisation, choisis une édition disposant d’un aperçu officiel : sa visionneuse indiquera les
-          pages et passages réellement accessibles.
+          Cet ouvrage est protégé. Ouvre l’aperçu officiel pour découvrir les pages que l’éditeur autorise à consulter.
         </p>
         <ul class="book__sources">
           <li v-for="source in rights.readingSources" :key="source.name">
@@ -166,31 +209,26 @@ onMounted(async () => {
     </template>
     <BaseModal
       :open="reservationOpen"
-      title="Réserver ce livre"
-      @close="reservationOpen = false"
+      title="Demander un retrait"
+      @close="closeReservation"
     >
       <form class="reservation-form" novalidate @submit.prevent="submitReservation">
-        <div class="field">
-          <label for="reservation-name">Nom</label>
-          <input id="reservation-name" v-model="reservation.name" autocomplete="name"
-            @blur="touched.name = true" :aria-invalid="touched.name && !!errors.name" />
-          <p v-if="touched.name && errors.name" class="field__error">{{ errors.name }}</p>
-        </div>
-        <div class="field">
-          <label for="reservation-email">Adresse e-mail</label>
-          <input id="reservation-email" v-model="reservation.email" type="email" autocomplete="email"
-            @blur="touched.email = true" :aria-invalid="touched.email && !!errors.email" />
-          <p v-if="touched.email && errors.email" class="field__error">{{ errors.email }}</p>
-        </div>
+        <p class="reservation-form__notice">
+          Biblio+ n’est pas relié au système de prêts : cette demande ne sera pas transmise et ne réserve pas réellement
+          le livre. Pour confirmer un emprunt, contactez directement la bibliothèque. La date choisie restera dans ce
+          navigateur uniquement.
+        </p>
         <div class="field">
           <label for="reservation-date">Date de retrait</label>
           <input id="reservation-date" v-model="reservation.pickupDate" type="date"
+            :min="pickupDateMin"
             @blur="touched.pickupDate = true" :aria-invalid="touched.pickupDate && !!errors.pickupDate" />
           <p v-if="touched.pickupDate && errors.pickupDate" class="field__error">
             {{ errors.pickupDate }}
           </p>
         </div>
-        <BaseButton type="submit">Confirmer la réservation</BaseButton>
+        <p v-if="formError" class="field__error" role="alert">{{ formError }}</p>
+        <BaseButton type="submit">Enregistrer la demande</BaseButton>
       </form>
     </BaseModal>
   </div>
@@ -213,15 +251,31 @@ onMounted(async () => {
 .book__metadata dt { color: var(--color-muted); font-size: .85rem; }
 .book__metadata dd { margin: 0; font-weight: 700; }
 .book__summary { max-width: 46rem; font-size: 1.05rem; }
-.book__status { font-weight: 700; color: var(--color-success); }
-.book__status--off { color: var(--color-danger); }
+.book__status { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 0;
+  color: var(--color-success); font-weight: 800; }
+.book__status--off { color: var(--color-muted); }
+.book__status-dot { width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; }
+.book__availability-note { margin: var(--space-1) 0; color: var(--color-muted); font-size: .78rem; }
 .book__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; }
 .book__button { display: inline-flex; min-height: 44px; align-items: center; padding: var(--space-2) var(--space-6);
   border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast);
   font-weight: 700; text-decoration: none; }
 .book__confirmation { color: var(--color-success); font-weight: 700; }
-.book__excerpt, .book__rights { margin-top: var(--space-8); padding: clamp(var(--space-4), 5vw, var(--space-6));
+.book__guide, .book__excerpt, .book__rights, .book__official-preview { margin-top: var(--space-6);
+  padding: clamp(var(--space-4), 5vw, var(--space-6));
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.book__guide h2 { margin: 0 0 var(--space-3); }
+.book__guide > p:not(.book__category) { max-width: 52rem; color: var(--color-muted); }
+.book__themes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; padding: 0; list-style: none; }
+.book__themes li { padding: .3rem .7rem; border-radius: 999px; background: var(--color-tint);
+  color: var(--color-primary); font-size: .8rem; font-weight: 700; }
+.book__question { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.book__question strong { color: var(--color-primary); font-size: .75rem; text-transform: uppercase; }
+.book__official-preview { padding: 0; overflow: hidden; }
+.book__official-preview summary { min-height: 56px; display: flex; align-items: center; padding: var(--space-3) var(--space-4);
+  cursor: pointer; font-weight: 800; }
+.book__official-preview summary::marker { color: var(--color-accent); }
+.book__official-preview :deep(.book-preview) { margin: 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
 .book__excerpt blockquote { max-width: 48rem; margin: var(--space-4) 0; padding-left: var(--space-4);
   border-left: 3px solid var(--color-accent); font-family: var(--font-title); font-size: var(--fs-300); line-height: 1.7; }
 .book__excerpt blockquote p { margin-top: 0; }
@@ -233,6 +287,8 @@ onMounted(async () => {
 .book__related { margin-top: var(--space-8); }
 .book__related > div { margin-bottom: var(--space-4); }
 .reservation-form { max-width: 30rem; }
+.reservation-form__notice { padding: var(--space-3); border-left: 3px solid var(--color-accent);
+  background: var(--color-tint); color: var(--color-text); font-size: .9rem; }
 @media (max-width: 40em) {
   .book { grid-template-columns: minmax(0, 1fr); }
   .book__figure { max-width: 15rem; }
