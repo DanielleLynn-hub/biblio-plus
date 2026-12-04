@@ -54,7 +54,7 @@ du domaine public et de consulter les **aperçus autorisés** des œuvres proté
 
 | Fonctionnalité | Où la trouver | Détail |
 | --- | --- | --- |
-| Accueil | `/` | Bandeau, recherche (Entrée → catalogue), chiffres clés, carrousel, genres |
+| Accueil | `/` | Recherche (ouvre le catalogue filtré), œuvre à lire en ligne, sélection des bibliothécaires, catégories |
 | Catalogue | `/catalogue` | Recherche sans accents, 7 tris, catégories à compteurs, disponibilité, époque, grille / liste, pagination |
 | Fiche livre | `/livres/:id` | Métadonnées, guide de lecture original, extrait, droits, livres du même genre |
 | Lecteur | `/lire/:id` | Chapitres Wikisource (Germinal, Les Misérables), sommaire, taille du texte, progression |
@@ -62,7 +62,7 @@ du domaine public et de consulter les **aperçus autorisés** des œuvres proté
 | Demande de retrait | Fiche livre | Modale accessible ; demande locale, jamais transmise |
 | Droits et sources | `/droits-et-sources` | Statut juridique des textes et des couvertures |
 | Contact | `/contact` | Formulaire validé (aucun envoi : pas de service configuré) |
-| Thèmes | En-tête | Clair / sombre × palette Forêt / Rose, mémorisés |
+| Thèmes | En-tête | Clair / sombre × palette Classique / Rose, mémorisés |
 | PWA | Navigateur | Installation, fonctionnement hors ligne des pages visitées |
 
 ### Technologies
@@ -354,34 +354,60 @@ Résultat attendu : *la page 404 s’affiche et l’onglet indique « Page intro
 
 ### Notions clés
 
+**Une identité tirée du sujet.** Biblio+ est une bibliothèque municipale : l’interface reprend son
+vocabulaire plutôt que des effets décoratifs. Le fond est un papier froid, le texte une encre presque
+noire et les actions un bleu de reliure. Un seul élément est appuyé : la **cote**, l’étiquette rouge collée
+au dos des livres, qui est aussi une vraie information de rangement. Tout le reste reste discret : angles
+de 6 px, bordures fines, aucune étiquette en capitales, aucun dégradé.
+
+| Rôle | Jeton | Clair | Sombre |
+| --- | --- | --- | --- |
+| Fond de page (papier) | `--color-bg` | `#f4f6f7` | `#10161d` |
+| Cartes, en-tête | `--color-surface` | `#ffffff` | `#18212b` |
+| Texte (encre) | `--color-text` | `#1b2631` | `#e6ecf1` |
+| Texte secondaire | `--color-muted` | `#56626e` | `#a5b1bd` |
+| Actions, liens, focus (reliure) | `--color-primary` | `#1f4e79` | `#8db8e0` |
+| Cotes (tampon) | `--color-accent` | `#b3261e` | `#f08a80` |
+| Bordures | `--color-border` | `#dce1e5` | `#2b3743` |
+
+Tous les couples texte / fond respectent le contraste AA (4,5:1 au minimum).
+
 **Les jetons** (*design tokens*) sont des propriétés CSS personnalisées déclarées une seule fois. Les
 composants n’utilisent que ces variables : changer un thème revient à redéfinir les variables.
 
 ```css
-/* src/assets/tokens.css (extrait) — palette Forêt, thème clair */
+/* src/assets/tokens.css (extrait) — palette Classique, thème clair */
 :root {
-  --color-bg: #f5f2ea;          /* fond de page */
-  --color-surface: #fffdf8;     /* cartes, panneaux */
-  --color-ink: #17251f;         /* en-tête, pied de page */
-  --color-primary: #315d4e;     /* boutons, liens, focus */
-  --color-accent: #d28a4b;      /* appels à l'action, détails */
-  --color-text: #242a26;
-  --color-muted: #666d67;
-  --space-1: 0.25rem; --space-2: 0.5rem; --space-4: 1rem; --space-6: 1.5rem; --space-8: 2rem;
-  --radius: 0.875rem;
+  --color-bg: #f4f6f7;
+  --color-surface: #ffffff;
+  --color-primary: #1f4e79;
+  --color-accent: #b3261e;
+  --color-text: #1b2631;
+  --color-muted: #56626e;
+  --color-border: #dce1e5;
+  --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-title: var(--font-base);
+  --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --radius: 6px;
   --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
-  --shadow: 0 2px 6px rgba(28, 39, 32, 0.05), 0 10px 24px rgba(28, 39, 32, 0.06);
+  --shadow: 0 1px 2px rgba(21, 32, 43, 0.06);
 }
-:root[data-theme="dark"] { --color-bg: #141a17; --color-surface: #202823; --color-primary: #9dcbb4; /* … */ }
+:root[data-theme="dark"] { --color-bg: #10161d; --color-surface: #18212b; --color-primary: #8db8e0; /* … */ }
 :root[data-palette="rose"] { --color-bg: #fbeaf0; --color-primary: #4a3b75; /* … */ }
 :root[data-palette="rose"][data-theme="dark"] { /* … */ }
 ```
 
 `--gutter` calcule la marge latérale : au moins 1 rem sur mobile, puis assez pour centrer un contenu de
-76 rem sur grand écran, sans aucune media query.
+76 rem sur grand écran, sans aucune media query. L’en-tête, chaque page (`.page`) et le pied de page
+utilisent tous cette même marge : leurs contenus s’alignent au pixel près.
+
+```css
+/* src/assets/base.css */
+.page { width: 100%; padding: clamp(var(--space-6), 4vw, var(--space-8)) var(--gutter); }
+```
 
 **Deux réglages indépendants**, posés sur `<html>` : `data-theme` (`light` / `dark`) et `data-palette`
-(`forest` / `rose`), soit quatre combinaisons. Le composable `useTheme` les applique et les mémorise.
+(`forest`, affichée « Classique », / `rose`), soit quatre combinaisons. Le composable `useTheme` les applique et les mémorise.
 
 ```js
 // src/composables/useTheme.js (extrait)
@@ -422,14 +448,22 @@ script placé dans `<head>` applique le thème et la palette **avant le premier 
 </script>
 ```
 
-**Typographie fluide.** Les titres utilisent `clamp(minimum, valeur fluide, maximum)` : ils grandissent avec
-l’écran sans jamais devenir trop petits ni trop grands.
+**Deux familles, deux rôles.** L’interface (menus, titres de page, formulaires) utilise la police sans
+empattement du système : nette, rapide, sans téléchargement. Les **titres des œuvres** et le **texte de
+lecture** utilisent une police à empattements (`--font-book`) : c’est le contenu des livres qui la porte,
+pas la décoration. Les titres grandissent avec l’écran grâce à `clamp(minimum, valeur fluide, maximum)`.
 
 ```css
 /* src/assets/base.css */
-h1, h2, h3 { font-family: var(--font-title); line-height: 1.15; letter-spacing: -0.02em; }
-h1 { font-size: clamp(2rem, 3.2vw + 1rem, 3.6rem); }
+h1, h2, h3 { font-family: var(--font-title); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; }
+h1 { font-size: clamp(1.9rem, 2.2vw + 1.1rem, 2.75rem); }
+h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+
+/* Cote de rangement : l'étiquette collée au dos des livres */
+.cote { display: inline-block; padding: 1px 6px; border: 1px solid var(--color-accent); border-radius: 2px;
+  color: var(--color-accent); font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
 ```
 
 ### Étapes guidées
@@ -754,7 +788,7 @@ Résultat attendu : *aucune erreur : la liste repart vide.*
 
 | Élément | Comportement |
 | --- | --- |
-| Recherche | Titre ou auteur, insensible à la casse **et aux accents** (« emile » trouve « Émile ») ; bouton × pour effacer |
+| Recherche | Titre, auteur **ou cote**, insensible à la casse et aux accents (« emile » trouve « Émile », « r zol » trouve Germinal) ; bouton × pour effacer |
 | Trier par | Pertinence · Titre A → Z · Titre Z → A · Auteur par nom · Parution récentes · Parution anciennes · Disponibles en premier |
 | Catégories | Puces avec le **nombre de résultats** selon les autres filtres ; une catégorie vide est désactivée |
 | Disponibilité | Contrôle segmenté Tous / Disponibles / Empruntés |
@@ -798,6 +832,21 @@ export const SORT_OPTIONS = [
   { value: 'year-asc', label: 'Parution : plus anciennes' },
   { value: 'available-first', label: 'Disponibles en premier' },
 ]
+```
+
+**La cote de rangement** est calculée comme dans une bibliothèque publique : l’indice Dewey pour les
+documentaires (champ `dewey` de `books.json`), « R » pour les romans, « JR » pour les romans jeunesse,
+puis les trois premières lettres du nom de l’auteur.
+
+```js
+const COTE_PREFIX = { Roman: 'R', Jeunesse: 'JR' }
+
+export function callNumber(book) {
+  const author = normalize(authorSortKey(book.author)).replace(/[^a-z]/g, '').slice(0, 3).toUpperCase()
+  const prefix = book.dewey ?? COTE_PREFIX[book.category] ?? ''
+  return [prefix, author].filter(Boolean).join(' ')
+}
+// « Émile Zola » → « R ZOL » ; « Simone de Beauvoir », Dewey 305.4 → « 305.4 BEA »
 ```
 
 **La pertinence** classe d’abord les titres qui commencent par la recherche, puis ceux qui la contiennent,
@@ -1029,8 +1078,13 @@ function extractParagraphs(source) {
 **Reprendre sa lecture.** Le chapitre courant est mémorisé (`biblio:reading-progress`). L’accueil propose
 alors une carte « Votre lecture reprend ici ».
 
-**Demande de retrait honnête.** La modale explique clairement que la demande **n’est pas transmise** à la
-bibliothèque. Le bouton est désactivé quand le livre est emprunté, et la date ne peut pas être passée.
+**Demande de retrait.** La modale demande seulement une date de retrait : aucune donnée personnelle n’est
+collectée. Le bouton est désactivé quand le livre est emprunté, et la date ne peut pas être passée.
+
+> Note pour la mise en production : la demande de retrait et le formulaire de contact sont validés et
+> enregistrés côté navigateur. Pour qu’ils parviennent réellement à la bibliothèque, il faut les relier à un
+> service (API de la bibliothèque ou service d’envoi de messages). L’interface n’a pas à changer : seules
+> les fonctions `add()` du store `reservations` et `submit()` de `ContactView` appellent alors ce service.
 
 ### Étapes guidées
 
@@ -1225,7 +1279,7 @@ Résultat attendu : *score ≥ 95 ; résultats consignés dans `REVUE.md`.*
 | Vues chargées à la demande | `router/index.js` (`() => import(...)`) |
 | Couvertures WebP dimensionnées (`width` / `height`) | `public/covers/`, `BookCard.vue` |
 | `loading="lazy"` sauf les deux premières cartes (`eager`) | `BookList.vue` |
-| Aucune police externe : polices système | `tokens.css` (`--font-base`, `--font-title`) |
+| Aucune police externe : polices système | `tokens.css` (`--font-base`, `--font-book`) |
 | Recherche temporisée | `useDebounce`, `useOpenLibrary` |
 | Mesure LCP / INP / CLS | `reportWebVitals.js` (console, production) |
 | Cache et hors ligne | `public/sw.js` |
@@ -1278,7 +1332,7 @@ Résultat attendu : *des lignes `[Core Web Vitals] LCP: … (good)` apparaissent
 
 | Type | Outil | Fichiers | Tests | Ce qui est vérifié |
 | --- | --- | --- | --- | --- |
-| Unitaires | Vitest + Vue Test Utils | 11 | 35 | Cartes, modale, carrousel, stores, thème, catalogue, Open Library, aperçus, contact, droits |
+| Unitaires | Vitest + Vue Test Utils | 11 | 37 | Cartes, modale, carrousel, stores, thème, catalogue (dont la cote), Open Library, aperçus, contact, droits |
 | Navigateur | Playwright (Chromium) | 1 | 48 | 5 largeurs × 6 pages sans débordement, menu, thèmes, couvertures, carrousel (contrôles sans chevauchement à 3 largeurs), modale, lecteur, tri, filtres, URL |
 
 ### Notions clés
@@ -1379,7 +1433,7 @@ test ne trouve pas un bouton par son nom, un lecteur d’écran ne le trouvera p
 npm run test:unit -- --run
 ```
 
-Résultat attendu : *`Test Files 11 passed` · `Tests 35 passed`.*
+Résultat attendu : *`Test Files 11 passed` · `Tests 37 passed`.*
 
 **Étape 2 ·** Lancer les tests navigateur puis ouvrir le rapport.
 
@@ -1477,7 +1531,7 @@ Résultat attendu : *toutes les pages s’affichent, y compris après actualisat
 ### Ajouter un livre
 
 1. Ajouter une entrée complète dans `public/data/books.json` (identifiant unique, titre, auteur,
-   catégorie, année, disponibilité, couverture, résumé).
+   catégorie, année, disponibilité, couverture, résumé ; pour un documentaire, l’indice Dewey `dewey`).
 2. Déposer la couverture autorisée en **WebP** dans `public/covers/` (squoosh.app pour convertir).
 3. Ajouter un guide de lecture original dans `bookGuides` (`src/data/bookContent.js`).
 4. N’ajouter un extrait ou un lecteur intégral (`bookContent`) qu’après vérification du domaine public.

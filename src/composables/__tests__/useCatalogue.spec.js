@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  normalize, authorSortKey, filterBooks, sortBooks, categoryCounts,
+  normalize, authorSortKey, callNumber, filterBooks, sortBooks, categoryCounts,
   criteriaFromQuery, criteriaToQuery,
 } from '../useCatalogue'
 
@@ -19,6 +19,18 @@ describe('normalize et authorSortKey', () => {
   })
   it('retient le nom de famille', () => {
     expect(authorSortKey('Simone de Beauvoir')).toBe('Beauvoir')
+  })
+})
+
+describe('callNumber', () => {
+  it('compose la cote comme une étiquette de bibliothèque', () => {
+    expect(callNumber({ category: 'Roman', author: 'Émile Zola' })).toBe('R ZOL')
+    expect(callNumber({ category: 'Jeunesse', author: 'Roald Dahl' })).toBe('JR DAH')
+    expect(callNumber({ category: 'Documentaire', dewey: '305.4', author: 'Simone de Beauvoir' })).toBe('305.4 BEA')
+    expect(callNumber({ category: 'Roman', author: 'Antoine de Saint-Exupéry' })).toBe('R SAI')
+  })
+  it('permet de chercher un livre par sa cote', () => {
+    expect(filterBooks(books, { q: 'r zol' }).map((book) => book.title)).toEqual(['Germinal'])
   })
 })
 

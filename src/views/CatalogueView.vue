@@ -87,9 +87,8 @@ async function goToPage(page) {
 <template>
   <div class="page catalogue">
     <header class="catalogue__intro">
-      <p class="catalogue__eyebrow">Trouvez votre prochaine lecture</p>
-      <h1>Le catalogue</h1>
-      <p>Recherchez, filtrez et classez l’ensemble des ouvrages de la bibliothèque.</p>
+      <h1>Catalogue</h1>
+      <p>Recherchez un titre, un auteur ou une cote, puis affinez par catégorie, disponibilité ou époque.</p>
     </header>
 
     <section class="toolbar" aria-label="Rechercher et filtrer le catalogue">
@@ -98,7 +97,7 @@ async function goToPage(page) {
           <label for="search" class="sr-only">Rechercher par titre ou auteur</label>
           <BaseIcon class="toolbar__search-icon" name="search" :size="19" />
           <input id="search" v-model="rawQuery" type="search" autocomplete="off"
-            placeholder="Rechercher un titre ou un auteur" />
+            placeholder="Titre, auteur ou cote" />
           <button v-if="rawQuery" class="toolbar__clear" type="button" aria-label="Effacer la recherche"
             @click="removeFilter('q')"><BaseIcon name="close" :size="18" /></button>
         </div>
@@ -217,18 +216,16 @@ async function goToPage(page) {
 
 <style scoped>
 .catalogue__intro { margin-bottom: var(--space-6); }
-.catalogue__eyebrow { margin-bottom: var(--space-2); color: var(--color-primary);
-  font-size: .75rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-.catalogue__intro h1 { margin: 0; }
+.catalogue__intro h1 { margin: 0 0 var(--space-2); }
 .catalogue__intro > p:last-child { max-width: 42rem; color: var(--color-muted); }
 
 /* Barre d'outils */
 .toolbar { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); padding: var(--space-4);
-  border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); box-shadow: var(--shadow); }
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .toolbar__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
 .toolbar__search { position: relative; grid-column: 1 / -1; }
 .toolbar__search input { width: 100%; min-height: 48px; padding: 0 3rem 0 2.75rem; font: inherit;
-  border: 1px solid var(--color-border); border-radius: .75rem; background: var(--color-bg); color: var(--color-text); }
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
 .toolbar__search input:focus { border-color: var(--color-primary); }
 .toolbar__search input::-webkit-search-cancel-button { display: none; }
 .toolbar__search-icon { position: absolute; top: 50%; left: .9rem; width: 1.15rem; height: 1.15rem;
@@ -237,12 +234,12 @@ async function goToPage(page) {
   border: 0; border-radius: 50%; background: transparent; color: var(--color-muted); font-size: 1.4rem; cursor: pointer; }
 .toolbar__clear:hover { color: var(--color-text); }
 .toolbar__sort, .toolbar__period { display: grid; gap: var(--space-1); min-width: 0; }
-.toolbar__sort label, .toolbar__period label, .segmented legend { color: var(--color-muted);
-  font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.toolbar__sort label, .toolbar__period label, .segmented legend { color: var(--color-text);
+  font-size: .9rem; font-weight: 600; }
 .toolbar select { width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--space-3); font: inherit; border: 1px solid var(--color-border);
-  border-radius: .65rem; background: var(--color-surface); color: var(--color-text); }
+  border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
 .toolbar__filters-toggle { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: .65rem;
+  padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius);
   background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
 .toolbar__filters-toggle[aria-expanded='true'] { border-color: var(--color-primary); color: var(--color-primary); }
 .toolbar__count { display: inline-grid; min-width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 999px;
@@ -251,26 +248,25 @@ async function goToPage(page) {
 .toolbar__categories { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: 2px;
   scrollbar-width: thin; }
 .chip { display: inline-flex; flex: 0 0 auto; min-height: 40px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: 999px;
+  padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius);
   background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .9rem; cursor: pointer;
   transition: background .15s ease, border-color .15s ease, color .15s ease; }
 .chip:hover:not(:disabled) { border-color: var(--color-primary); }
 .chip[aria-pressed='true'] { border-color: var(--color-primary); background: var(--color-primary);
   color: var(--color-primary-contrast); }
 .chip:disabled { opacity: .45; cursor: not-allowed; }
-.chip__count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 999px; background: var(--color-tint);
-  color: var(--color-muted); font-size: .75rem; font-weight: 700; text-align: center; }
-.chip[aria-pressed='true'] .chip__count { background: rgba(255, 255, 255, .2); color: inherit; }
+.chip__count { color: var(--color-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed='true'] .chip__count { color: inherit; opacity: .8; }
 
 .toolbar__filters { display: none; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .toolbar__filters.is-open { display: grid; }
 .segmented { min-width: 0; margin: 0; padding: 0; border: 0; }
 .segmented legend { margin-bottom: var(--space-1); padding: 0; }
 .segmented__options { display: inline-flex; max-width: 100%; padding: 3px; border: 1px solid var(--color-border);
-  border-radius: .75rem; background: var(--color-bg); }
+  border-radius: var(--radius); background: var(--color-bg); }
 .segmented__options label { position: relative; display: inline-flex; min-height: 38px; align-items: center;
-  padding: 0 var(--space-4); border-radius: .55rem; color: var(--color-muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
-.segmented__options label.is-active { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow); }
+  padding: 0 var(--space-4); border-radius: 4px; color: var(--color-muted); font-size: .9rem; font-weight: 700; cursor: pointer; }
+.segmented__options label.is-active { background: var(--color-primary); color: var(--color-primary-contrast); }
 .segmented__options input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented__options label:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 1px; }
 
@@ -279,23 +275,23 @@ async function goToPage(page) {
   margin-bottom: var(--space-3); scroll-margin-top: 6rem; }
 .results-bar__count { margin: 0; color: var(--color-muted); }
 .results-bar__count strong { color: var(--color-text); font-size: 1.1rem; }
-.results-bar__view { display: inline-flex; padding: 3px; border: 1px solid var(--color-border); border-radius: .7rem;
+.results-bar__view { display: inline-flex; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius);
   background: var(--color-surface); }
-.results-bar__view button { display: grid; width: 40px; height: 38px; place-items: center; border: 0; border-radius: .5rem;
+.results-bar__view button { display: grid; width: 40px; height: 38px; place-items: center; border: 0; border-radius: 4px;
   background: transparent; color: var(--color-muted); cursor: pointer; }
 .results-bar__view button[aria-pressed='true'] { background: var(--color-primary); color: var(--color-primary-contrast); }
 .results-bar__view svg { width: 1.1rem; height: 1.1rem; }
 
 .active-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
 .active-filters button { display: inline-flex; min-height: 36px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: 999px;
+  padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius);
   background: var(--color-tint); color: var(--color-text); font: inherit; font-size: .85rem; cursor: pointer; }
 .active-filters button:hover { border-color: var(--color-primary); }
 .active-filters__clear.active-filters__clear { border-color: transparent; background: transparent;
   color: var(--color-primary); font-weight: 700; text-decoration: underline; }
 
 .catalogue__state { padding: var(--space-8) var(--space-6); border: 1px dashed var(--color-border);
-  border-radius: 1rem; text-align: center; }
+  border-radius: var(--radius); text-align: center; }
 .catalogue__state h2 { margin-top: 0; font-size: 1.4rem; }
 .catalogue__state p { color: var(--color-muted); }
 
@@ -303,7 +299,7 @@ async function goToPage(page) {
   gap: var(--space-2); margin-top: var(--space-8); }
 .pagination ol { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .pagination button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 44px; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border);
-  border-radius: .65rem; background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
+  border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
 .pagination button:hover:not(:disabled) { border-color: var(--color-primary); }
 .pagination button[aria-current='page'] { border-color: var(--color-primary); background: var(--color-primary);
   color: var(--color-primary-contrast); }

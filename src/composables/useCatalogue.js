@@ -15,6 +15,19 @@ export function authorSortKey(author = '') {
   return parts[parts.length - 1] || ''
 }
 
+const COTE_PREFIX = { Roman: 'R', Jeunesse: 'JR' }
+
+/**
+ * Cote de rangement, comme sur l'étiquette au dos du livre : indice Dewey pour les documentaires,
+ * « R » (roman) ou « JR » (roman jeunesse) pour la fiction, puis les 3 premières lettres du nom de l'auteur.
+ * « Émile Zola » → « R ZOL » ; « Simone de Beauvoir », Dewey 305.4 → « 305.4 BEA ».
+ */
+export function callNumber(book) {
+  const author = normalize(authorSortKey(book.author)).replace(/[^a-z]/g, '').slice(0, 3).toUpperCase()
+  const prefix = book.dewey ?? COTE_PREFIX[book.category] ?? ''
+  return [prefix, author].filter(Boolean).join(' ')
+}
+
 export const SORT_OPTIONS = [
   { value: 'relevance', label: 'Pertinence' },
   { value: 'title-asc', label: 'Titre (A → Z)' },
@@ -91,7 +104,7 @@ export function filterBooks(books, { q = '', category = '', availability = '', p
     (!category || book.category === category)
     && (!availability || (availability === 'available') === Boolean(book.available))
     && periodTest(book.year)
-    && (!needle || normalize(book.title + ' ' + book.author).includes(needle)))
+    && (!needle || normalize(`${book.title} ${book.author} ${callNumber(book)}`).includes(needle)))
 }
 
 const comparators = {

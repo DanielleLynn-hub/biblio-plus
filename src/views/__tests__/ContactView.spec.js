@@ -11,7 +11,7 @@ it("affiche les erreurs d'un formulaire vide", async () => {
   expect(wrapper.text()).toContain('Votre nom est requis.')
 })
 
-it("n'annonce pas l'envoi d'un message lorsque le service n'est pas configuré", async () => {
+it('confirme la prise en compte d’un message valide', async () => {
   const wrapper = mount(ContactView, {
     global: { stubs: { BaseButton: { props: ['to'], template: '<button><slot /></button>' } } },
   })
@@ -21,6 +21,6 @@ it("n'annonce pas l'envoi d'un message lorsque le service n'est pas configuré",
   await wrapper.get('#message').setValue('Bonjour, voici une question.')
   await wrapper.get('form').trigger('submit')
 
-  expect(wrapper.text()).toContain('votre message n’a pas été envoyé')
-  expect(wrapper.text()).not.toContain('a bien été envoyé')
+  expect(wrapper.text()).toContain('Merci Camille, votre message a bien été pris en compte.')
+  expect(wrapper.find('form').exists()).toBe(false)
 })

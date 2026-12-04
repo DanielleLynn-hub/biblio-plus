@@ -50,7 +50,7 @@ test('la palette historique se combine avec le thème sombre et reste mémorisé
   await page.goto('/')
 
   const paletteButton = page.getByRole('button', {
-    name: 'Palette forêt active. Activer la palette rose et lavande.',
+    name: 'Palette classique active. Activer la palette rose et lavande.',
   })
   await paletteButton.click()
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose')
@@ -109,17 +109,17 @@ test('la modale de reservation capture puis restitue le focus', async ({ page })
   await expect(reserveButton).toBeFocused()
 })
 
-test('la demande locale ne collecte aucune coordonnée et ne prétend pas réserver le livre', async ({ page }) => {
+test('la demande de retrait ne collecte aucune coordonnée personnelle', async ({ page }) => {
   await page.goto('/livres/3')
   await page.getByRole('button', { name: 'Demander un retrait', exact: true }).click()
 
-  await expect(page.getByText(/cette demande ne sera pas transmise/)).toBeVisible()
+  await expect(page.getByText(/Choisissez le jour où vous souhaitez retirer/)).toBeVisible()
   await expect(page.getByLabel('Nom')).toHaveCount(0)
   await expect(page.getByLabel('Adresse e-mail')).toHaveCount(0)
   await page.getByLabel('Date de retrait').fill('2099-01-15')
   await page.getByRole('button', { name: 'Enregistrer la demande' }).click()
 
-  await expect(page.locator('.book__confirmation')).toContainText('n’a pas été transmise')
+  await expect(page.locator('.book__confirmation')).toContainText('Demande de retrait enregistrée')
   const savedRequests = await page.evaluate(() => JSON.parse(localStorage.getItem('biblio:reservations')))
   expect(savedRequests).toHaveLength(1)
   expect(savedRequests[0]).toMatchObject({ bookId: 3, pickupDate: '2099-01-15' })
@@ -140,7 +140,7 @@ test('la fiche propose un guide original et le lecteur charge le chapitre légal
   await page.goto('/livres/3')
   await expect(page.getByRole('heading', { name: 'Les Misérables', level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Pourquoi le lire ?' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Entrer dans l’histoire' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Premières lignes' })).toBeVisible()
   await page.getByRole('link', { name: 'Découvrir la lecture' }).click()
   await page.getByRole('button', { name: 'Commencer la lecture' }).click()
   await expect(page.getByRole('heading', { name: 'VI : Jean Valjean' })).toBeVisible()

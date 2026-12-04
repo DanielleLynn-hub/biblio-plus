@@ -7,23 +7,25 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3 { font-family: var(--font-title); line-height: 1.15; letter-spacing: -0.02em; }
-h1 { font-size: clamp(2rem, 3.2vw + 1rem, 3.6rem); }
+h1, h2, h3 { font-family: var(--font-title); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; }
+h1 { font-size: clamp(1.9rem, 2.2vw + 1.1rem, 2.75rem); }
+h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
 img { max-width: 100%; height: auto; }
 a { color: var(--color-primary); }
 button, input, select, textarea { font: inherit; }
-::selection { color: var(--color-on-ink); background: var(--color-ink-soft); }
+::selection { color: var(--color-primary-contrast); background: var(--color-primary); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .sr-only {
   position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-.page { max-width: 70rem; margin: 0 auto; padding: var(--space-6); }
+/* Même marge latérale que l'en-tête et le pied de page : tout s'aligne sur une seule colonne de 76 rem */
+.page { width: 100%; padding: clamp(var(--space-6), 4vw, var(--space-8)) var(--gutter); }
 .field { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
-.field label { font-weight: 700; }
+.field label { font-weight: 600; }
 .field input, .field select, .field textarea {
   font: inherit; padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-muted); border-radius: var(--radius); background: var(--color-surface);
+  min-height: 44px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface);
   color: var(--color-text);
 }
 .field__error { margin: 0; color: var(--color-danger); font-weight: 700; }
@@ -31,10 +33,11 @@ button, input, select, textarea { font: inherit; }
 .skip-link:focus { top: var(--space-2); }
 #app { min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1; width: 100%; }
-.page > h1::after, .page > h2::after {
-  content: ''; display: block; width: 3rem; height: 3px; margin-top: var(--space-2);
-  background: var(--color-accent); border-radius: 2px;
-}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--color-primary); }
+/* Cote de rangement : l'étiquette collée au dos des livres */
+.cote { display: inline-block; padding: 1px 6px; border: 1px solid var(--color-accent); border-radius: 2px;
+  color: var(--color-accent); font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

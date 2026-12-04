@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
+import { callNumber } from '@/composables/useCatalogue'
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -10,7 +11,6 @@ const props = defineProps({
 const emit = defineEmits(['toggle-favorite'])
 const index = ref(0)
 const current = computed(() => props.items[index.value])
-const position = computed(() => `${String(index.value + 1).padStart(2, '0')} / ${String(props.items.length).padStart(2, '0')}`)
 const autoplayEnabled = ref(true)
 const reducedMotion = ref(false)
 const hovered = ref(false)
@@ -91,17 +91,14 @@ onBeforeUnmount(() => {
           <img :src="current.cover" :alt="'Couverture de ' + current.title" width="200" height="300" />
         </div>
         <div class="carousel__copy">
-          <p class="carousel__eyebrow">
-            <span>Sélection des bibliothécaires</span>
-            <span class="carousel__position" aria-hidden="true">{{ position }}</span>
-          </p>
           <h3>{{ current.title }}</h3>
-          <p class="carousel__author">{{ current.author }} <span aria-hidden="true">·</span> {{ current.category }}
-            <span aria-hidden="true">·</span> {{ current.year }}</p>
+          <p class="carousel__author">{{ current.author }}</p>
+          <p class="carousel__meta">{{ current.category }}, {{ current.year }}
+            <span class="cote">{{ callNumber(current) }}</span></p>
           <p class="carousel__summary">{{ current.summary }}</p>
           <div class="carousel__actions">
             <RouterLink class="carousel__discover" :to="{ name: 'book', params: { id: current.id } }">
-              Voir la fiche <BaseIcon name="arrow-right" :size="18" />
+              Voir la fiche
             </RouterLink>
             <button type="button" class="carousel__icon-button"
               :aria-pressed="favorites.includes(current.id)"
@@ -147,45 +144,42 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.carousel { position: relative; overflow: hidden; padding: clamp(var(--space-4), 5vw, 3rem);
-  border-radius: 1.25rem; background: var(--color-ink); color: var(--color-on-ink); box-shadow: var(--shadow-hover); }
+.carousel { position: relative; overflow: hidden; padding: clamp(var(--space-4), 4vw, var(--space-8));
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .carousel__story { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: center; }
-.carousel__visual { display: grid; aspect-ratio: 4 / 3; max-height: 20rem; place-items: center; padding: var(--space-4);
-  border-radius: 1rem; background: radial-gradient(ellipse at 50% 35%, var(--color-ink-soft), var(--color-ink)); }
-.carousel__visual img { width: auto; height: 100%; max-height: 17rem; max-width: 100%; object-fit: contain;
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .4)); }
+.carousel__visual { display: grid; aspect-ratio: 4 / 3; max-height: 20rem; place-items: center; padding: var(--space-6);
+  border-radius: var(--radius); background: var(--color-tint); }
+.carousel__visual img { width: auto; height: 100%; max-height: 16rem; max-width: 100%; object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(21, 32, 43, .25)); }
 .carousel__copy { min-width: 0; }
-.carousel__eyebrow { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0;
-  color: var(--color-accent); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.carousel__position { flex: 0 0 auto; white-space: nowrap; color: var(--color-on-ink); opacity: .6; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
-.carousel__copy h3 { margin: var(--space-3) 0 var(--space-2); color: var(--color-on-ink);
-  font-size: clamp(1.75rem, 3vw, 3rem); line-height: 1.08; }
-.carousel__author { margin: 0; color: var(--color-on-ink); opacity: .75; font-size: .95rem; }
-.carousel__summary { max-width: 38rem; margin: var(--space-4) 0 0; color: var(--color-on-ink); opacity: .88;
-  font-size: 1.05rem; line-height: 1.6; }
-.carousel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
-.carousel__discover { display: inline-flex; min-height: 46px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-6); border-radius: .75rem; background: var(--color-accent); color: var(--color-ink);
-  font-weight: 800; text-decoration: none; }
-.carousel__discover:hover { filter: brightness(1.08); }
+.carousel__copy h3 { margin: 0 0 var(--space-2); font: 600 clamp(1.6rem, 2.5vw, 2.4rem)/1.15 var(--font-book);
+  letter-spacing: 0; }
+.carousel__author { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.carousel__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-1) 0 0;
+  color: var(--color-muted); }
+.carousel__summary { max-width: 38rem; margin: var(--space-4) 0 0; color: var(--color-text); font-size: 1.05rem; line-height: 1.6; }
+.carousel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-6); }
+.carousel__discover { display: inline-flex; min-height: 44px; align-items: center; padding: 0 var(--space-6);
+  border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast);
+  font-weight: 600; text-decoration: none; }
+.carousel__discover:hover { filter: brightness(1.1); }
 
 .carousel__icon-button { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; padding: 0;
-  border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%; background: transparent;
-  color: var(--color-on-ink); cursor: pointer; transition: background .15s ease, border-color .15s ease; }
-.carousel__icon-button:hover:not(:disabled) { border-color: var(--color-accent); background: rgba(255, 255, 255, .06); }
-.carousel__icon-button[aria-pressed='true'] { border-color: var(--color-accent); color: var(--color-accent); }
+  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface);
+  color: var(--color-text); cursor: pointer; transition: border-color .15s ease, color .15s ease; }
+.carousel__icon-button:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+.carousel__icon-button[aria-pressed='true'] { border-color: var(--color-primary); color: var(--color-primary); }
 .carousel__icon-button:disabled { cursor: not-allowed; opacity: .5; }
-.carousel :focus-visible { outline-color: var(--color-on-ink); }
 
 .carousel__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-6);
-  padding-top: var(--space-4); border-top: 1px solid rgba(255, 255, 255, .12); }
+  padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .carousel__dots button { display: grid; width: 24px; height: 44px; place-items: center; padding: 0; border: 0;
   background: transparent; cursor: pointer; }
-.carousel__dots span { width: 8px; height: 8px; border-radius: 999px; background: var(--color-on-ink); opacity: .35;
+.carousel__dots span { width: 8px; height: 8px; border-radius: 999px; background: var(--color-muted); opacity: .4;
   transition: width .25s ease, opacity .25s ease, background .25s ease; }
-.carousel__dots button:hover span { opacity: .7; }
-.carousel__dots button[aria-current='true'] span { width: 20px; background: var(--color-accent); opacity: 1; }
+.carousel__dots button:hover span { opacity: .8; }
+.carousel__dots button[aria-current='true'] span { width: 20px; background: var(--color-primary); opacity: 1; }
 .carousel__autoplay { margin-left: var(--space-2); }
 /* Petits écrans : les indicateurs passent sur leur propre ligne, les boutons dessous */
 @media (max-width: 30rem) {
@@ -193,13 +187,12 @@ onBeforeUnmount(() => {
   .carousel__autoplay { margin-left: auto; }
 }
 
-.fade-enter-active, .fade-leave-active { transition: opacity .22s ease, transform .22s ease; }
-.fade-enter-from { opacity: 0; transform: translateY(8px); }
-.fade-leave-to { opacity: 0; transform: translateY(-8px); }
+.fade-enter-active, .fade-leave-active { transition: opacity .2s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 @media (min-width: 48rem) {
-  .carousel__story { grid-template-columns: minmax(14rem, .75fr) minmax(0, 1.25fr); gap: clamp(var(--space-6), 5vw, 4rem); }
-  .carousel__visual { aspect-ratio: 3 / 4; max-height: 24rem; }
-  .carousel__visual img { max-height: 20rem; }
+  .carousel__story { grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: clamp(var(--space-6), 4vw, 3.5rem); }
+  .carousel__visual { aspect-ratio: 3 / 4; max-height: 22rem; }
+  .carousel__visual img { max-height: 18rem; }
   .carousel__dots { justify-content: flex-start; padding-left: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {

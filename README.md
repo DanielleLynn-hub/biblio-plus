@@ -10,10 +10,11 @@ Plateforme de lecture Biblio+ (Vue 3 + Vite) : catalogue, recherche, favoris, fi
 
 ## Fonctionnalités
 
-- Accueil avec recherche (Entrée ouvre le catalogue), chiffres clés et carrousel des « coups de cœur ».
+- Accueil centré sur la recherche, œuvre à lire en ligne, sélection des bibliothécaires et catégories.
+- Cote de rangement de chaque ouvrage (Dewey pour les documentaires, R / JR + auteur pour la fiction), consultable et recherchable.
 - Catalogue professionnel : recherche insensible aux accents, 7 tris (pertinence, titre A→Z / Z→A, auteur par nom, parution récente / ancienne, disponibles d’abord), catégories avec compteurs, filtres disponibilité et époque, filtres actifs supprimables, vue grille / liste, pagination numérotée ; tous les critères sont conservés dans l’URL (lien partageable).
 - Couvertures toujours affichées en entier, de 320 à 1440 px.
-- Fiche détaillée d'un livre (`/livres/:id`), page 404, formulaire de contact accessible (aucun service d’envoi n’est configuré).
+- Fiche détaillée d'un livre (`/livres/:id`), page 404, formulaire de contact accessible et validé.
 - Fiche livre avec aperçu officiel Google Livres lorsqu’il est disponible, choix d’édition/ISBN et notice Open Library ; l’accès dépend des droits, du pays et de la disponibilité de l’API.
 - Guides de lecture originaux pour les livres du catalogue ; lecture chapitre par chapitre de *Germinal* et *Les Misérables*, œuvres du domaine public chargées depuis Wikisource.
 - Les œuvres protégées ne sont pas copiées : leurs fiches proposent des aperçus et catalogues officiels selon les droits disponibles.
@@ -21,12 +22,12 @@ Plateforme de lecture Biblio+ (Vue 3 + Vite) : catalogue, recherche, favoris, fi
 - Page de crédits et de sources (`/droits-et-sources`) ; les textes protégés ne sont pas reproduits sans licence documentée.
 - Favoris conservés dans le navigateur, avec compteur dans le menu (`/favoris`).
 - Favoris et demandes de retrait locales gérés avec Pinia et persistés dans `localStorage`.
-- Les disponibilités sont indicatives : aucune réservation réelle n’est faite ni transmise à une bibliothèque. Seuls le livre et la date sont conservés localement, jamais les coordonnées.
+- Demande de retrait : seuls le livre et la date sont conservés, jamais de coordonnées personnelles. Le raccordement à un service de la bibliothèque est décrit dans le guide (chapitre 9).
 - Carrousel accessible et adapté au mobile, menu Services clavier/tactile, recherche temporisée et modale de retrait locale.
 - Interface mobile-first avec menu aligné à gauche sur mobile, fermeture après navigation et grilles responsives.
 - Installation PWA avec manifeste et cache hors ligne de l’application.
 - Mesure locale des Core Web Vitals (LCP, INP, CLS) dans la console du navigateur en production.
-- Thème Forêt et palette historique Rose & Lavande, chacun disponible en clair ou sombre ; le choix est mémorisé.
+- Palette Classique (papier, encre, bleu de reliure) et palette historique Rose & Lavande, chacune en clair ou sombre ; le choix est mémorisé.
 - Recherche complémentaire dans l'API publique [Open Library](https://openlibrary.org/dev/docs/api/search) depuis le catalogue (dès 3 lettres).
 - États de chargement (squelette), d'erreur (avec « Réessayer ») et de résultat vide.
 - Titre de l'onglet mis à jour à chaque page, pages chargées à la demande (lazy loading).

@@ -53,7 +53,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.rights__warning { padding: var(--space-4); border-left: 4px solid var(--color-accent);
+.rights__warning { padding: var(--space-4); border-left: 4px solid var(--color-primary);
   background: var(--color-surface); }
 .rights__list { display: grid; gap: var(--space-4); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
 .rights__item { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: var(--space-4);
