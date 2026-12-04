@@ -8,7 +8,7 @@ import { getBookRights } from '@/data/bookContent'
 import { callNumber } from '@/composables/useCatalogue'
 import BaseModal from '@/components/BaseModal.vue'
 import BaseButton from '@/components/BaseButton.vue'
-import BookList from '@/components/BookList.vue'
+import BookShelf from '@/components/BookShelf.vue'
 import BookPreview from '@/components/BookPreview.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
 import StarRating from '@/components/StarRating.vue'
@@ -260,10 +260,9 @@ onMounted(async () => {
         </RouterLink>
       </section>
 
-      <section v-if="relatedBooks.length" class="book__related" aria-labelledby="related-title">
-        <h2 id="related-title">Dans la même catégorie</h2>
-        <BookList :books="relatedBooks" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
-      </section>
+      <BookShelf v-if="relatedBooks.length" class="book__related" title="Dans la même catégorie" :books="relatedBooks"
+        :favorites="favorites.ids" :link="{ name: 'catalogue', query: { category: book.category } }" link-label="Tout le rayon"
+        @toggle-favorite="favorites.toggle" />
     </template>
     <BaseModal
       :open="reservationOpen"
@@ -296,9 +295,9 @@ onMounted(async () => {
   gap: clamp(var(--space-6), 6vw, 4rem); align-items: start; }
 .book__figure { margin: 0; }
 .book__cover { display: block; width: 100%; max-height: 34rem; object-fit: contain;
-  border-radius: 2px; box-shadow: var(--shadow-hover); }
+  border-radius: 2px; box-shadow: var(--shadow-cover); }
 .book__figure figcaption { margin-top: var(--space-2); color: var(--color-muted); font-size: .85rem; }
-.book__details h1 { margin: 0; font-family: var(--font-book); font-weight: 600; letter-spacing: 0; }
+.book__details h1 { margin: 0; font-family: var(--font-book); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
 .book__author { color: var(--color-muted); font-size: var(--fs-300); }
 .book__metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--space-4); margin: var(--space-4) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--color-border); }
@@ -321,11 +320,10 @@ onMounted(async () => {
 .book__progress { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); font-size: .9rem; }
 .book__progress-bar { display: block; width: 6rem; height: 6px; overflow: hidden; border-radius: 999px; background: var(--color-tint); }
 .book__progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-chart); }
-.book__review { margin-top: var(--space-6); padding: clamp(var(--space-4), 5vw, var(--space-6));
-  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); scroll-margin-top: 5rem; }
+.book__review { scroll-margin-top: 6rem; }
 .book__review h2 { margin-top: 0; }
-.book__review-start { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4);
-  border: 1px dashed var(--color-border); border-radius: var(--radius); background: transparent; color: var(--color-text);
+.book__review-start { display: flex; width: 100%; max-width: 44rem; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6);
+  border: 0; border-radius: var(--radius-lg); background: var(--color-band); color: var(--color-text);
   font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .book__review-start:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .review-card { display: grid; gap: var(--space-2); }
@@ -341,21 +339,22 @@ onMounted(async () => {
 .review-form__count { justify-self: end; color: var(--color-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .review-form__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .book__confirmation { color: var(--color-success); font-weight: 700; }
-.book__guide, .book__excerpt, .book__official-preview { margin-top: var(--space-6);
-  padding: clamp(var(--space-4), 5vw, var(--space-6));
-  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+/* Sections ouvertes, séparées par un filet : pas de cartes */
+.book__guide, .book__excerpt, .book__review { margin-top: clamp(var(--space-8), 5vw, 3rem); padding-top: clamp(var(--space-6), 4vw, var(--space-8));
+  border-top: 1px solid var(--color-border); }
+.book__official-preview { margin-top: var(--space-8); border-radius: var(--radius-lg); background: var(--color-band); }
 .book__guide h2 { margin: 0 0 var(--space-3); }
 .book__guide > p:not(.book__category) { max-width: 52rem; color: var(--color-muted); }
 .book__themes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; padding: 0; list-style: none; }
-.book__themes li { padding: .2rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius);
+.book__themes li { padding: .25rem .75rem; border-radius: 999px; background: var(--color-tint);
   color: var(--color-text); font-size: .85rem; }
 .book__question { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
 .book__question strong { color: var(--color-text); font-size: .9rem; }
 .book__official-preview { padding: 0; overflow: hidden; }
 .book__official-preview summary { min-height: 56px; display: flex; align-items: center; padding: var(--space-3) var(--space-4);
-  cursor: pointer; font-weight: 800; }
+  cursor: pointer; font-weight: 600; }
 .book__official-preview summary::marker { color: var(--color-primary); }
-.book__official-preview :deep(.book-preview) { margin: 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.book__official-preview :deep(.book-preview) { margin: 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; }
 .book__excerpt blockquote { max-width: 48rem; margin: var(--space-4) 0; padding-left: var(--space-4);
   border-left: 3px solid var(--color-border); font-family: var(--font-book); font-size: var(--fs-300); line-height: 1.7; }
 .book__excerpt blockquote p { margin-top: 0; }
@@ -363,8 +362,8 @@ onMounted(async () => {
 .book__sources { padding-left: var(--space-6); }
 .book__sources li { margin-block: var(--space-2); }
 .book__text-link { font-weight: 700; }
-.book__related { margin-top: var(--space-8); }
-.book__related > div { margin-bottom: var(--space-4); }
+.book__related { margin-top: clamp(var(--space-8), 5vw, 3rem); padding-top: clamp(var(--space-6), 4vw, var(--space-8));
+  border-top: 1px solid var(--color-border); }
 .reservation-form { max-width: 30rem; }
 .reservation-form__notice { margin-top: 0; color: var(--color-muted); }
 @media (max-width: 40em) {

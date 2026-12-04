@@ -1,13 +1,14 @@
 /* Jetons de design.
-   Palette par défaut : « Forêt » (vert profond, papier chaud, accent cuivre).
+   Palette par défaut : « Forêt » (page blanche, vert émeraude). Titres et livres en Literata,
+   interface en Public Sans.
    Palettes au choix : « Classique » (data-palette="classic") et « Rose » (data-palette="rose"),
    chacune en clair et en sombre (data-theme="dark"). */
 :root {
-  --color-chart: #2a7a52; /* barres de graphique, validé (chroma, contraste) */
+  --color-chart: #0e7a55; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
-  --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-title: var(--font-base);
-  --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-base: "Public Sans Variable", "Public Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-title: "Literata Variable", "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-book: "Literata Variable", "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --fs-300: 1.125rem;
   --fs-400: 1rem;
   --fs-600: 1.5rem;
@@ -18,71 +19,76 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
+  --radius: 6px;
+  --radius-lg: 10px;
+  --gutter: max(var(--space-4), calc((100% - 80rem) / 2 + var(--space-6)));
 
-  /* Forêt, clair */
-  --color-bg: #f5f2ea;
-  --color-surface: #fffdf8;
-  --color-brand: #e7ece6;
-  --color-on-brand: #17251f;
-  --color-ink: #17251f;
-  --color-on-ink: #f6f4ed;
-  --color-ink-soft: #263d34;
-  --color-primary: #315d4e;
+  /* Forêt, clair : page blanche, vert émeraude, gris légèrement verdi */
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-band: #f2f5f3;
+  --color-brand: #f2f5f3;
+  --color-on-brand: #13201a;
+  --color-ink: #102119;
+  --color-on-ink: #eef3f0;
+  --color-ink-soft: #1d3a2d;
+  --color-primary: #0b6b4b;
   --color-primary-contrast: #ffffff;
-  --color-lavender: #d7c9a8;
-  --color-tint: #e9eee8;
-  --color-accent: #d28a4b;
-  --color-cote: #8a4f1c;
-  --color-text: #242a26;
-  --color-muted: #5f665f;
-  --color-border: #dedfd6;
-  --color-success: #216747;
-  --color-danger: #ad4136;
-  --color-success-bg: #e5f0e9;
-  --color-danger-bg: #f8e9e5;
-  --color-star: #c27c1e;
-  --shadow: 0 1px 2px rgba(28, 39, 32, 0.05), 0 4px 14px rgba(28, 39, 32, 0.05);
-  --shadow-hover: 0 12px 30px rgba(28, 39, 32, 0.14);
+  --color-lavender: #c9d6cf;
+  --color-tint: #e8f1ec;
+  --color-accent: #0b6b4b;
+  --color-cote: #4f5c55;
+  --color-text: #15201b;
+  --color-muted: #5a6660;
+  --color-border: #e1e6e3;
+  --color-success: #0b6b4b;
+  --color-danger: #b3261e;
+  --color-success-bg: #e3f1ea;
+  --color-danger-bg: #f9e6e4;
+  --color-star: #c98a00;
+  --shadow: 0 1px 2px rgba(16, 33, 25, 0.06), 0 2px 8px rgba(16, 33, 25, 0.06);
+  --shadow-cover: 0 1px 2px rgba(16, 33, 25, 0.18), 0 8px 18px rgba(16, 33, 25, 0.16);
+  --shadow-hover: 0 12px 28px rgba(16, 33, 25, 0.16);
 }
 
 :root[data-theme="dark"] {
-  --color-chart: #46a57c; /* barres de graphique, validé (chroma, contraste) */
+  --color-chart: #43a87e; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
-  --color-bg: #141a17;
-  --color-surface: #1d2520;
-  --color-brand: #25342d;
-  --color-on-brand: #eff2e9;
-  --color-ink: #0f1512;
-  --color-on-ink: #f2f1e8;
-  --color-ink-soft: #24352d;
-  --color-primary: #9dcbb4;
-  --color-primary-contrast: #142019;
-  --color-lavender: #bda87c;
-  --color-tint: #27332c;
-  --color-accent: #e2a56b;
-  --color-cote: #e2a56b;
-  --color-text: #f0f1e9;
-  --color-muted: #b4bdb5;
-  --color-border: #35413a;
-  --color-success: #91d4ae;
+  --color-bg: #0f1412;
+  --color-surface: #151b18;
+  --color-band: #18201c;
+  --color-brand: #18201c;
+  --color-on-brand: #eef3f0;
+  --color-ink: #0a0f0c;
+  --color-on-ink: #eef3f0;
+  --color-ink-soft: #1d3a2d;
+  --color-primary: #6fd1a6;
+  --color-primary-contrast: #0b1712;
+  --color-lavender: #3c5a4b;
+  --color-tint: #1d2a24;
+  --color-accent: #6fd1a6;
+  --color-cote: #b5c2bb;
+  --color-text: #eef3f0;
+  --color-muted: #a9b5af;
+  --color-border: #28322d;
+  --color-success: #6fd1a6;
   --color-danger: #f0a198;
-  --color-success-bg: #24392d;
+  --color-success-bg: #1a3328;
   --color-danger-bg: #452a27;
   --color-star: #e8b04e;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-cover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.45);
+  --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 /* Classique : papier froid, encre, bleu de reliure */
 :root[data-palette="classic"] {
   --color-chart: #2563a8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
-  --color-bg: #f4f6f7;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-brand: #e6ecf1;
+  --color-band: #eef2f5;
   --color-on-brand: #15202b;
   --color-ink: #15202b;
   --color-on-ink: #e9eef2;
@@ -111,6 +117,7 @@
   --color-bg: #10161d;
   --color-surface: #18212b;
   --color-brand: #1b2632;
+  --color-band: #18212b;
   --color-on-brand: #e6ecf1;
   --color-ink: #0b1117;
   --color-on-ink: #e6ecf1;
@@ -136,9 +143,10 @@
 :root[data-palette="rose"] {
   --color-chart: #6b4fa8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
-  --color-bg: #fbeaf0;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-brand: #f5d5e0;
+  --color-band: #fdf2f6;
   --color-on-brand: #2b1d3a;
   --color-ink: #2b1d3a;
   --color-on-ink: #f5d5e0;
@@ -156,10 +164,6 @@
   --color-danger: #a11f18;
   --color-success-bg: #e1f1ea;
   --color-danger-bg: #fbe1df;
-  --font-base: Arial, Helvetica, sans-serif;
-  --font-title: Georgia, "Times New Roman", serif;
-  --fs-600: 1.75rem;
-  --radius: 0.75rem;
   --shadow-hover: 0 10px 28px rgba(43, 29, 58, 0.16);
   --shadow: 0 1px 3px rgba(43, 29, 58, 0.08), 0 6px 18px rgba(43, 29, 58, 0.06);
 }
@@ -170,6 +174,7 @@
   --color-bg: #17111f;
   --color-surface: #231a30;
   --color-brand: #2b2039;
+  --color-band: #201828;
   --color-on-brand: #f3e8ee;
   --color-ink: #100b17;
   --color-on-ink: #f5d5e0;

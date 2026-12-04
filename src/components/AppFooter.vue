@@ -11,7 +11,7 @@ const year = new Date().getFullYear()
       </div>
       <nav aria-label="Liens utiles">
         <RouterLink to="/catalogue">Explorer le catalogue</RouterLink>
-        <RouterLink to="/contact">Nous contacter</RouterLink>
+        <RouterLink to="/contact">Infos pratiques et contact</RouterLink>
         <RouterLink to="/droits-et-sources">Droits et sources</RouterLink>
       </nav>
     </div>

@@ -6,10 +6,9 @@ import { useFavoritesStore } from '@/stores/favorites'
 import { useLibraryStore } from '@/stores/library'
 import { bookContent } from '@/data/bookContent'
 import SearchBar from '@/components/SearchBar.vue'
-import BookList from '@/components/BookList.vue'
+import BookShelf from '@/components/BookShelf.vue'
 import BookListSkeleton from '@/components/BookListSkeleton.vue'
 import BookCarousel from '@/components/BookCarousel.vue'
-import BaseIcon from '@/components/BaseIcon.vue'
 
 const { books, loading, error, load } = useBooks()
 const favorites = useFavoritesStore()
@@ -19,20 +18,24 @@ const query = ref('')
 onMounted(load)
 
 const byId = (id) => books.value.find((book) => book.id === id)
-const continueReading = computed(() => library.idsByStatus('reading').map(byId).filter(Boolean).slice(0, 3))
+const reading = computed(() => library.idsByStatus('reading').map(byId).filter(Boolean))
+const current = computed(() => reading.value[0] ?? null)
 const featured = computed(() => books.value.slice(0, 5))
-const newest = computed(() => [...books.value].sort((a, b) => b.year - a.year).slice(0, 4))
+const newest = computed(() => [...books.value].sort((a, b) => b.year - a.year))
 const freeToRead = computed(() => books.value.filter((book) => bookContent[book.id]))
 const availableCount = computed(() => books.value.filter((book) => book.available).length)
-const categories = computed(() => [...new Set(books.value.map((book) => book.category))].map((name) => {
-  const items = books.value.filter((book) => book.category === name)
-  return { name, count: items.length, covers: items.slice(0, 3).map((book) => book.cover) }
-}))
-const shortcuts = [
-  { to: '/catalogue', icon: 'search', title: 'Catalogue', text: 'Rechercher et filtrer' },
-  { to: '/lire/2', icon: 'book', title: 'Lire en ligne', text: 'Œuvres du domaine public' },
-  { to: '/ma-bibliotheque', icon: 'bookmark', title: 'Ma bibliothèque', text: 'Lectures et avis' },
-  { to: '/contact', icon: 'clock', title: 'Infos pratiques', text: 'Horaires et contact' },
+const heroCovers = computed(() => newest.value.slice(0, 3))
+const categories = computed(() => [...new Set(books.value.map((book) => book.category))].map((name) => ({
+  name,
+  books: books.value.filter((book) => book.category === name),
+})))
+const shelfTitles = { Roman: 'Romans', Jeunesse: 'Jeunesse', Documentaire: 'Documentaires' }
+
+// Rendez-vous réguliers de la médiathèque
+const events = [
+  { when: 'Chaque mercredi, 10 h 30', title: 'L’heure du conte', text: 'Lectures à voix haute pour les 4 à 8 ans, en salle jeunesse.' },
+  { when: 'Premier jeudi du mois, 18 h', title: 'Club de lecture', text: 'On échange autour d’un livre choisi ensemble le mois précédent.' },
+  { when: 'Chaque samedi, 14 h', title: 'Atelier numérique', text: 'Liseuses, livres en ligne, recherche dans le catalogue : on vous accompagne.' },
 ]
 
 function searchCatalogue(value) {
@@ -43,55 +46,52 @@ function searchCatalogue(value) {
 
 <template>
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__inner">
-      <div class="hero__main">
-        <p class="hero__place">Bibliothèque municipale</p>
-        <h1 id="hero-title">Trouvez votre prochaine lecture</h1>
-        <p v-if="books.length" class="hero__intro">
-          {{ books.length }} ouvrages, dont {{ availableCount }} disponibles en rayon aujourd’hui.
-        </p>
-        <SearchBar v-model="query" class="hero__search" @search="searchCatalogue" />
-      </div>
-      <ul class="shortcuts" aria-label="Accès rapides">
-        <li v-for="item in shortcuts" :key="item.to">
-          <RouterLink :to="item.to" class="shortcut">
-            <span class="shortcut__icon"><BaseIcon :name="item.icon" :size="22" /></span>
-            <span><strong>{{ item.title }}</strong><span>{{ item.text }}</span></span>
+    <div class="hero__main">
+      <h1 id="hero-title">Trouvez votre prochaine lecture</h1>
+      <p v-if="books.length" class="hero__intro">
+        {{ books.length }} ouvrages au catalogue, {{ availableCount }} disponibles en rayon aujourd’hui.
+      </p>
+      <SearchBar v-model="query" class="hero__search" @search="searchCatalogue" />
+      <ul class="hero__topics" aria-label="Parcourir">
+        <li v-for="category in categories" :key="category.name">
+          <RouterLink :to="{ name: 'catalogue', query: { category: category.name } }">
+            {{ shelfTitles[category.name] ?? category.name }}
           </RouterLink>
         </li>
+        <li><RouterLink :to="{ name: 'catalogue', query: { dispo: 'available' } }">Disponibles</RouterLink></li>
+        <li><RouterLink to="/lire/2">Lire en ligne</RouterLink></li>
       </ul>
+    </div>
+
+    <!-- Appli de lecture : on reprend là où on s'était arrêté -->
+    <div v-if="current" class="resume">
+      <p class="resume__label">Reprendre la lecture</p>
+      <div class="resume__book">
+        <img :src="current.cover" alt="" width="200" height="300" />
+        <div>
+          <p class="resume__title">{{ current.title }}</p>
+          <p class="resume__author">{{ current.author }}</p>
+          <div class="resume__progress" role="progressbar" :aria-valuenow="library.entry(current.id).progress"
+            aria-valuemin="0" aria-valuemax="100" :aria-label="'Progression dans ' + current.title">
+            <span :style="{ width: library.entry(current.id).progress + '%' }"></span>
+          </div>
+          <p class="resume__percent">{{ library.entry(current.id).progress }} % lu</p>
+          <RouterLink class="resume__button" :to="{ name: 'reader', params: { id: current.id } }">Continuer</RouterLink>
+        </div>
+      </div>
+      <RouterLink v-if="reading.length > 1" class="resume__more" :to="{ name: 'library', query: { etagere: 'en-cours' } }">
+        {{ reading.length - 1 }} autre{{ reading.length > 2 ? 's' : '' }} lecture{{ reading.length > 2 ? 's' : '' }} en cours
+      </RouterLink>
+    </div>
+    <div v-else-if="heroCovers.length" class="hero__covers" aria-hidden="true">
+      <img v-for="book in heroCovers" :key="book.id" :src="book.cover" alt="" width="200" height="300" />
     </div>
   </section>
 
   <div class="page home">
-    <section v-if="continueReading.length" class="block" aria-labelledby="continue-title">
-      <div class="block__head">
-        <h2 id="continue-title">Continuer la lecture</h2>
-        <RouterLink to="/ma-bibliotheque">Ma bibliothèque</RouterLink>
-      </div>
-      <ul class="continue">
-        <li v-for="book in continueReading" :key="book.id">
-          <RouterLink :to="{ name: 'reader', params: { id: book.id } }" class="continue__card">
-            <img :src="book.cover" :alt="''" width="200" height="300" />
-            <span class="continue__body">
-              <strong>{{ book.title }}</strong>
-              <span>{{ book.author }}</span>
-              <span class="continue__progress">
-                <span class="continue__bar" aria-hidden="true">
-                  <span :style="{ width: library.entry(book.id).progress + '%' }"></span>
-                </span>
-                {{ library.entry(book.id).progress }} %
-              </span>
-            </span>
-          </RouterLink>
-        </li>
-      </ul>
-    </section>
-
-    <section class="block" aria-labelledby="featured-title">
-      <div class="block__head">
+    <section aria-labelledby="featured-title">
+      <div class="home__head">
         <h2 id="featured-title">À la une</h2>
-        <RouterLink to="/catalogue">Tout le catalogue</RouterLink>
       </div>
       <BookListSkeleton v-if="loading" :count="4" />
       <div v-else-if="error" role="alert" class="home__error">
@@ -102,155 +102,143 @@ function searchCatalogue(value) {
         @toggle-favorite="favorites.toggle" />
     </section>
 
-    <section v-if="newest.length" class="block" aria-labelledby="newest-title">
-      <div class="block__head">
-        <h2 id="newest-title">Parutions récentes</h2>
-        <RouterLink :to="{ name: 'catalogue', query: { tri: 'year-desc' } }">Voir par date de parution</RouterLink>
-      </div>
-      <BookList :books="newest" :favorites="favorites.ids" @toggle-favorite="favorites.toggle" />
-    </section>
+    <BookShelf v-if="newest.length" title="Nouveautés" :books="newest" :favorites="favorites.ids"
+      :link="{ name: 'catalogue', query: { tri: 'year-desc' } }" link-label="Tout voir"
+      @toggle-favorite="favorites.toggle" />
 
-    <section v-if="freeToRead.length" class="block free" aria-labelledby="free-title">
+    <section v-if="freeToRead.length" class="free" aria-labelledby="free-title">
       <div class="free__intro">
         <h2 id="free-title">À lire gratuitement en ligne</h2>
-        <p>Ces œuvres sont dans le domaine public : lisez-les en entier, chapitre par chapitre, depuis votre navigateur.
-          Votre progression est enregistrée.</p>
+        <p>Des classiques du domaine public, à lire en entier depuis votre navigateur. Votre progression est
+          enregistrée dans Ma bibliothèque.</p>
       </div>
       <ul class="free__list">
-        <li v-for="book in freeToRead" :key="book.id" class="free__item">
-          <img :src="book.cover" :alt="'Couverture de ' + book.title" width="200" height="300" loading="lazy" />
-          <div>
-            <h3>{{ book.title }}</h3>
-            <p>{{ book.author }}, {{ book.year }}</p>
-            <RouterLink class="free__button" :to="{ name: 'reader', params: { id: book.id } }">Lire maintenant</RouterLink>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section class="block" aria-labelledby="categories-title">
-      <div class="block__head">
-        <h2 id="categories-title">Parcourir par catégorie</h2>
-      </div>
-      <ul class="categories">
-        <li v-for="category in categories" :key="category.name">
-          <RouterLink :to="{ name: 'catalogue', query: { category: category.name } }" class="category">
-            <span class="category__covers" aria-hidden="true">
-              <img v-for="cover in category.covers" :key="cover" :src="cover" alt="" width="200" height="300" loading="lazy" />
-            </span>
-            <span class="category__text">
-              <strong>{{ category.name }}</strong>
-              <span>{{ category.count }} ouvrages</span>
-            </span>
+        <li v-for="book in freeToRead" :key="book.id">
+          <RouterLink class="free__item" :to="{ name: 'reader', params: { id: book.id } }">
+            <img :src="book.cover" alt="" width="200" height="300" loading="lazy" />
+            <span class="free__title">{{ book.title }}</span>
+            <span class="free__author">{{ book.author }}, {{ book.year }}</span>
+            <span class="free__cta">Lire maintenant</span>
           </RouterLink>
         </li>
       </ul>
     </section>
 
-    <section class="block visit" aria-labelledby="visit-title">
-      <h2 id="visit-title">Venir à la bibliothèque</h2>
-      <dl class="visit__grid">
-        <div><dt>Horaires</dt><dd>Du mardi au samedi<br />de 10 h à 18 h</dd></div>
-        <div><dt>Emprunter</dt><dd>À l’accueil, avec votre carte de lecteur</dd></div>
-        <div><dt>Réserver</dt><dd>Depuis la fiche d’un livre disponible, retrait à l’accueil</dd></div>
-        <div><dt>Une question ?</dt><dd><RouterLink to="/contact">Écrire à l’équipe</RouterLink></dd></div>
-      </dl>
+    <BookShelf v-for="category in categories" :key="category.name" :title="shelfTitles[category.name] ?? category.name"
+      :books="category.books" :favorites="favorites.ids"
+      :link="{ name: 'catalogue', query: { category: category.name } }" :link-label="'Tout le rayon (' + category.books.length + ')'"
+      @toggle-favorite="favorites.toggle" />
+
+    <!-- Médiathèque : rendez-vous et infos pratiques -->
+    <section class="visit" aria-labelledby="visit-title">
+      <div>
+        <h2 id="visit-title">Rendez-vous à la bibliothèque</h2>
+        <ul class="events">
+          <li v-for="event in events" :key="event.title">
+            <p class="events__when">{{ event.when }}</p>
+            <h3>{{ event.title }}</h3>
+            <p>{{ event.text }}</p>
+          </li>
+        </ul>
+      </div>
+      <aside class="practical" aria-labelledby="practical-title">
+        <h2 id="practical-title">Infos pratiques</h2>
+        <dl>
+          <div><dt>Horaires</dt><dd>Du mardi au samedi, de 10 h à 18 h</dd></div>
+          <div><dt>Emprunter</dt><dd>À l’accueil, avec votre carte de lecteur</dd></div>
+          <div><dt>Réserver</dt><dd>Depuis la fiche d’un livre disponible, retrait à l’accueil</dd></div>
+        </dl>
+        <RouterLink to="/contact" class="practical__link">Poser une question à l’équipe</RouterLink>
+      </aside>
     </section>
   </div>
 </template>
 
 <style scoped>
-/* Bandeau : la médiathèque — recherche et accès rapides */
-.hero { background: var(--color-ink); color: var(--color-on-ink); }
-.hero__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); padding: clamp(var(--space-8), 6vw, 4rem) var(--gutter); }
-.hero__place { margin: 0 0 var(--space-2); color: var(--color-accent); font-weight: 600; }
-.hero h1 { max-width: 18ch; margin: 0 0 var(--space-3); color: var(--color-on-ink); font-size: clamp(2.1rem, 3.5vw + 1rem, 3.4rem); }
-.hero__intro { margin: 0 0 var(--space-6); opacity: .82; font-size: 1.1rem; }
-.hero__search :deep(.search__label) { color: var(--color-on-ink); }
-.hero__search :deep(.search__input) { border-color: transparent; }
-.hero__search :deep(.search__submit) { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-ink); }
-.shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.shortcut { display: flex; height: 100%; align-items: center; gap: var(--space-3); padding: var(--space-4);
-  border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--radius-lg); background: rgba(255, 255, 255, .06);
-  color: var(--color-on-ink); text-decoration: none; transition: background .15s ease, border-color .15s ease; }
-.shortcut:hover { border-color: var(--color-accent); background: rgba(255, 255, 255, .1); }
-.shortcut__icon { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; border-radius: var(--radius);
-  background: var(--color-accent); color: var(--color-ink); }
-.shortcut strong { display: block; }
-.shortcut strong + span { display: block; opacity: .75; font-size: .88rem; }
-.hero :focus-visible { outline-color: var(--color-on-ink); }
+/* En-tête de page : recherche à gauche, reprise de lecture (ou couvertures) à droite */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: center;
+  padding: clamp(var(--space-8), 5vw, 4.5rem) var(--gutter); background: var(--color-band); }
+.hero h1 { max-width: 15ch; margin: 0 0 var(--space-3); font-size: clamp(2.2rem, 3.6vw + 1rem, 3.75rem); line-height: 1.05; }
+.hero__intro { margin: 0 0 var(--space-6); color: var(--color-muted); font-size: 1.1rem; }
+.hero__search :deep(.search__label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hero__search :deep(.search__row) { max-width: 36rem; box-shadow: var(--shadow); border-radius: var(--radius); }
+.hero__topics { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.hero__topics a { display: inline-flex; min-height: 40px; align-items: center; padding: 0 var(--space-4);
+  border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text);
+  font-size: .92rem; font-weight: 500; text-decoration: none; }
+.hero__topics a:hover { border-color: var(--color-primary); color: var(--color-primary); }
 
-.home { display: grid; gap: clamp(var(--space-8), 5vw, 3.5rem); }
-.block__head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-4); }
-.block__head h2 { margin: 0; }
-.block__head a { font-weight: 600; }
+.hero__covers { display: none; }
+.resume { padding: var(--space-6); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
+.resume__label { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: .9rem; font-weight: 600; }
+.resume__book { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.resume__book img { width: 100%; height: auto; border-radius: 2px; box-shadow: var(--shadow-cover); }
+.resume__book p { margin: 0; }
+.resume__title { font: 600 1.35rem/1.2 var(--font-book); }
+.resume__author { margin-top: 2px !important; color: var(--color-muted); }
+.resume__progress { height: 6px; margin-top: var(--space-4); overflow: hidden; border-radius: 999px; background: var(--color-tint); }
+.resume__progress span { display: block; height: 100%; border-radius: inherit; background: var(--color-chart); }
+.resume__percent { margin-top: var(--space-1) !important; color: var(--color-muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.resume__button { display: inline-flex; min-height: 44px; align-items: center; margin-top: var(--space-4); padding: 0 var(--space-6);
+  border-radius: var(--radius); background: var(--color-primary); color: var(--color-primary-contrast); font-weight: 600; text-decoration: none; }
+.resume__button:hover { filter: brightness(1.1); }
+.resume__more { display: inline-block; margin-top: var(--space-4); font-size: .9rem; font-weight: 600; }
 
-/* Continuer la lecture : l'appli */
-.continue { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.continue__card { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text);
-  text-decoration: none; }
-.continue__card:hover { border-color: var(--color-primary); }
-.continue__card img { width: 100%; height: auto; border-radius: 3px; box-shadow: var(--shadow); }
-.continue__body { display: grid; gap: 2px; min-width: 0; }
-.continue__body strong { font: 600 1.1rem/1.3 var(--font-book); }
-.continue__body > span { color: var(--color-muted); font-size: .9rem; }
-.continue__progress { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-variant-numeric: tabular-nums; }
-.continue__bar { flex: 1 1 auto; height: 6px; overflow: hidden; border-radius: 999px; background: var(--color-tint); }
-.continue__bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-chart); }
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2.5rem, 5vw, 4rem); }
+.home__head { margin-bottom: var(--space-4); }
+.home__head h2 { margin: 0; }
+.home__error { padding: var(--space-4); border-left: 4px solid var(--color-danger); background: var(--color-danger-bg); }
 
-/* Lectures gratuites */
-.free { display: grid; gap: var(--space-6); padding: clamp(var(--space-6), 4vw, var(--space-8)); border-radius: var(--radius-lg);
-  background: var(--color-brand); }
-.free__intro h2 { margin: 0 0 var(--space-2); }
-.free__intro p { max-width: 40rem; margin: 0; color: var(--color-muted); }
-.free__list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.free__item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-4); align-items: center;
-  padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); }
-.free__item img { width: 100%; height: auto; border-radius: 3px; box-shadow: var(--shadow-hover); }
-.free__item h3 { margin: 0; font: 600 1.25rem/1.25 var(--font-book); letter-spacing: 0; }
-.free__item p { margin: 2px 0 var(--space-3); color: var(--color-muted); }
-.free__button { display: inline-flex; min-height: 44px; align-items: center; padding: 0 var(--space-4); border-radius: var(--radius);
-  background: var(--color-primary); color: var(--color-primary-contrast); font-weight: 600; text-decoration: none; }
-.free__button:hover { filter: brightness(1.1); }
+/* Lectures gratuites : bandeau sombre, couvertures en avant */
+.free { display: grid; gap: var(--space-6); padding: clamp(var(--space-6), 4vw, 3rem); border-radius: var(--radius-lg);
+  background: var(--color-ink); color: var(--color-on-ink); }
+.free__intro h2 { margin: 0 0 var(--space-2); color: var(--color-on-ink); }
+.free__intro p { max-width: 34rem; margin: 0; opacity: .8; }
+.free__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.free__item { display: grid; gap: 2px; color: var(--color-on-ink); text-decoration: none; }
+.free__item img { width: 100%; max-width: 9rem; height: auto; margin-bottom: var(--space-3); border-radius: 2px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .45); transition: transform .25s ease; }
+.free__item:hover img { transform: translateY(-4px); }
+.free__title { font: 600 1.15rem/1.25 var(--font-book); }
+.free__author { opacity: .75; font-size: .9rem; }
+.free__cta { margin-top: var(--space-2); color: #8fe0bb; font-weight: 600; }
+.free__item:hover .free__cta { text-decoration: underline; text-underline-offset: 3px; }
+.free :focus-visible { outline-color: var(--color-on-ink); }
 
-/* Catégories : les rayons */
-.categories { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.category { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4); border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); text-decoration: none; }
-.category:hover { border-color: var(--color-primary); }
-.category__covers { display: flex; flex: 0 0 auto; }
-.category__covers img { width: 3rem; height: 4.5rem; object-fit: cover; border: 2px solid var(--color-surface); border-radius: 3px;
-  box-shadow: var(--shadow); }
-.category__covers img + img { margin-left: -1.25rem; }
-.category__text { min-width: 0; }
-.category__text strong { display: block; font-size: 1.15rem; }
-.category__text span { color: var(--color-muted); font-size: .9rem; }
+/* Médiathèque */
+.visit { display: grid; gap: var(--space-8); padding-top: var(--space-8); border-top: 1px solid var(--color-border); }
+.visit h2 { margin: 0 0 var(--space-6); }
+.events { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.events li { padding-left: var(--space-4); border-left: 3px solid var(--color-primary); }
+.events p { margin: 0; color: var(--color-muted); }
+.events h3 { margin: 2px 0; font-family: var(--font-book); font-size: 1.2rem; }
+.events__when { color: var(--color-primary) !important; font-size: .88rem; font-weight: 600; }
+.practical { padding: var(--space-6); border-radius: var(--radius-lg); background: var(--color-band); }
+.practical h2 { font-size: 1.35rem; margin-bottom: var(--space-4); }
+.practical dl { display: grid; gap: var(--space-3); margin: 0; }
+.practical dt { font-weight: 600; }
+.practical dd { margin: 0; color: var(--color-muted); }
+.practical__link { display: inline-block; margin-top: var(--space-4); font-weight: 600; }
 
-/* Infos pratiques */
-.visit { padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
-.visit h2 { margin: 0 0 var(--space-4); }
-.visit__grid { display: grid; gap: var(--space-4); margin: 0; }
-.visit__grid dt { font-weight: 650; }
-.visit__grid dd { margin: var(--space-1) 0 0; color: var(--color-muted); }
-.home__error { padding: var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius); }
-
-@media (max-width: 30rem) {
-  .shortcut { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-}
 @media (min-width: 40rem) {
-  .continue { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
-  .categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .visit__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .free__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .free__list { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+  .events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 60rem) {
-  .hero__inner { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 4rem; }
+  .hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4rem; }
+  .hero__covers { position: relative; display: block; height: 20rem; }
+  .hero__covers img { position: absolute; top: 50%; left: 50%; width: 9.5rem; height: auto; border-radius: 2px; box-shadow: var(--shadow-cover); }
+  .hero__covers img:nth-child(1) { transform: translate(-115%, -45%) rotate(-6deg); }
+  .hero__covers img:nth-child(2) { z-index: 1; width: 11rem; transform: translate(-50%, -52%); }
+  .hero__covers img:nth-child(3) { transform: translate(15%, -45%) rotate(6deg); }
   .free { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; }
-  .visit__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .visit { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 4rem; }
+  .events { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 72rem) {
+  .events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shortcut { transition: none; }
+  .free__item img { transition: none; }
 }
 </style>

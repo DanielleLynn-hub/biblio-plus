@@ -7,9 +7,10 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3 { font-family: var(--font-title); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; }
-h1 { font-size: clamp(1.9rem, 2.2vw + 1.1rem, 2.75rem); }
-h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
+h1, h2, h3 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 2.4vw + 1.1rem, 3rem); }
+h2 { font-size: clamp(1.4rem, 1vw + 1rem, 1.85rem); }
+h3 { font-size: 1.15rem; }
 img { max-width: 100%; height: auto; }
 a { color: var(--color-primary); }
 button, input, select, textarea { font: inherit; }
@@ -35,8 +36,8 @@ button, input, select, textarea { font: inherit; }
 main { flex: 1; width: 100%; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--color-primary); }
 /* Cote de rangement : l'étiquette collée au dos des livres */
-.cote { display: inline-block; padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px;
-  color: var(--color-cote); font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+.cote { display: inline-block; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 3px;
+  background: var(--color-band); color: var(--color-cote); font-size: .75rem; font-weight: 600; letter-spacing: .03em;
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {

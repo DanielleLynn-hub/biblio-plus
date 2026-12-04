@@ -54,7 +54,7 @@ for (const width of [900, 1440]) {
     const targets = [
       ['Catalogue', '/catalogue', /Catalogue/],
       ['Ma bibliothèque', '/ma-bibliotheque', /Ma bibliothèque/],
-      ['Infos pratiques', '/contact', /contact|Contact|Nous/],
+      ['Infos pratiques', '/contact', /Infos pratiques/],
       ['Accueil', '/', /prochaine lecture/],
     ]
     for (const [label, path, heading] of targets) {
@@ -98,8 +98,8 @@ test('les couvertures sont chargées, entières et lisibles sur mobile', async (
     }
   })
 
-  expect(dimensions.width).toBeGreaterThanOrEqual(140)
-  expect(dimensions.height).toBeGreaterThanOrEqual(240)
+  expect(dimensions.width).toBeGreaterThanOrEqual(120) // deux colonnes sur mobile, comme en librairie
+  expect(dimensions.height).toBeGreaterThanOrEqual(180)
   expect(dimensions.objectFit).toBe('contain')
 })
 
@@ -231,7 +231,7 @@ test('le catalogue trie, filtre et conserve les critères dans l’URL', async (
   await expect.poll(async () => {
     const years = (await page.locator('.book-card__meta').allTextContents())
       .map((text) => Number(text.match(/\d{4}/)[0]))
-    return years.length === 8 && years.every((year, i) => i === 0 || years[i - 1] >= year)
+    return years.length === 12 && years.every((year, i) => i === 0 || years[i - 1] >= year)
   }).toBe(true)
 
   await page.getByRole('button', { name: /^Roman/ }).click()

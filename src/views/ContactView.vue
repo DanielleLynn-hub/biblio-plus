@@ -24,15 +24,18 @@ function submit() {
   <div class="page">
     <div class="contact">
       <div class="contact__intro">
-        <h1>Nous contacter</h1>
-        <p>Une question sur un ouvrage, une inscription ou un horaire ? Écrivez-nous, l’équipe de la bibliothèque
-          vous répondra.</p>
+        <h1>Infos pratiques</h1>
+        <p>Horaires, inscription, emprunts : l’essentiel pour venir à la bibliothèque. Une autre question ?
+          Écrivez à l’équipe avec le formulaire.</p>
         <dl class="contact__info">
           <div><dt>Horaires</dt><dd>Du mardi au samedi, de 10 h à 18 h</dd></div>
           <div><dt>Sur place</dt><dd>Accueil et inscriptions au rez-de-chaussée</dd></div>
+          <div><dt>Emprunter</dt><dd>À l’accueil, avec votre carte de lecteur</dd></div>
+          <div><dt>Réserver</dt><dd>Depuis la fiche d’un livre disponible, retrait à l’accueil</dd></div>
         </dl>
       </div>
       <div class="contact__panel">
+        <h2 class="contact__title">Écrire à l’équipe</h2>
         <p v-if="validated" class="contact__success" role="status">
           Merci {{ form.name.trim() }}, votre message a bien été pris en compte.
         </p>
@@ -74,8 +77,8 @@ function submit() {
 .contact__info { display: grid; gap: var(--space-4); margin: var(--space-6) 0 0; }
 .contact__info dt { font-weight: 600; }
 .contact__info dd { margin: 0; color: var(--color-muted); }
-.contact__panel { padding: clamp(var(--space-4), 4vw, var(--space-8)); border: 1px solid var(--color-border);
-  border-radius: var(--radius); background: var(--color-surface); }
+.contact__panel { padding: clamp(var(--space-4), 4vw, var(--space-8)); border-radius: var(--radius-lg); background: var(--color-band); }
+.contact__title { margin: 0 0 var(--space-4); font-size: 1.35rem; }
 .contact__panel textarea { resize: vertical; }
 .contact__success { margin: 0; padding: var(--space-4); border-left: 4px solid var(--color-success);
   background: var(--color-success-bg); color: var(--color-text); }

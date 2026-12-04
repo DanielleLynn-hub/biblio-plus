@@ -14,7 +14,7 @@ import BaseButton from '@/components/BaseButton.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
 import OpenLibraryResults from '@/components/OpenLibraryResults.vue'
 
-const PER_PAGE = 8
+const PER_PAGE = 12
 const { books, loading, error, load } = useBooks()
 const favorites = useFavoritesStore()
 const route = useRoute()
@@ -220,8 +220,8 @@ async function goToPage(page) {
 .catalogue__intro > p:last-child { max-width: 42rem; color: var(--color-muted); }
 
 /* Barre d'outils */
-.toolbar { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); padding: var(--space-4);
-  border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.toolbar { display: grid; gap: var(--space-4); margin-bottom: var(--space-8); padding: var(--space-4);
+  border-radius: var(--radius-lg); background: var(--color-band); }
 .toolbar__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
 .toolbar__search { position: relative; grid-column: 1 / -1; }
 .toolbar__search input { width: 100%; min-height: 48px; padding: 0 3rem 0 2.75rem; font: inherit;
@@ -240,7 +240,7 @@ async function goToPage(page) {
   border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
 .toolbar__filters-toggle { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-2);
   padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius);
-  background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
+  background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; }
 .toolbar__filters-toggle[aria-expanded='true'] { border-color: var(--color-primary); color: var(--color-primary); }
 .toolbar__count { display: inline-grid; min-width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 999px;
   background: var(--color-primary); color: var(--color-primary-contrast); font-size: .72rem; }
@@ -248,7 +248,7 @@ async function goToPage(page) {
 .toolbar__categories { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: 2px;
   scrollbar-width: thin; }
 .chip { display: inline-flex; flex: 0 0 auto; min-height: 40px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius);
+  padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: 999px;
   background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .9rem; cursor: pointer;
   transition: background .15s ease, border-color .15s ease, color .15s ease; }
 .chip:hover:not(:disabled) { border-color: var(--color-primary); }
@@ -272,7 +272,7 @@ async function goToPage(page) {
 
 /* Résultats */
 .results-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4);
-  margin-bottom: var(--space-3); scroll-margin-top: 6rem; }
+  margin-bottom: var(--space-6); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); scroll-margin-top: 6rem; }
 .results-bar__count { margin: 0; color: var(--color-muted); }
 .results-bar__count strong { color: var(--color-text); font-size: 1.1rem; }
 .results-bar__view { display: inline-flex; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius);
@@ -284,14 +284,13 @@ async function goToPage(page) {
 
 .active-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
 .active-filters button { display: inline-flex; min-height: 36px; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius);
+  padding: 0 var(--space-3); border: 1px solid transparent; border-radius: 999px;
   background: var(--color-tint); color: var(--color-text); font: inherit; font-size: .85rem; cursor: pointer; }
 .active-filters button:hover { border-color: var(--color-primary); }
 .active-filters__clear.active-filters__clear { border-color: transparent; background: transparent;
   color: var(--color-primary); font-weight: 700; text-decoration: underline; }
 
-.catalogue__state { padding: var(--space-8) var(--space-6); border: 1px dashed var(--color-border);
-  border-radius: var(--radius); text-align: center; }
+.catalogue__state { padding: var(--space-8) var(--space-6); border-radius: var(--radius-lg); background: var(--color-band); text-align: center; }
 .catalogue__state h2 { margin-top: 0; font-size: 1.4rem; }
 .catalogue__state p { color: var(--color-muted); }
 

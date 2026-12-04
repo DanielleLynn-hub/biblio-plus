@@ -1,3 +1,6 @@
+// Polices hébergées avec l'application (aucun appel à un service externe)
+import '@fontsource-variable/literata'
+import '@fontsource-variable/public-sans'
 import './assets/tokens.css'
 import './assets/base.css'
 

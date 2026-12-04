@@ -22,8 +22,10 @@ Plateforme de lecture Biblio+ (Vue 3 + Vite) : catalogue, recherche, favoris, fi
 - Page de crédits et de sources (`/droits-et-sources`) ; les textes protégés ne sont pas reproduits sans licence documentée.
 - Favoris et demandes de retrait locales gérés avec Pinia et persistés dans `localStorage`.
 - Demande de retrait : seuls le livre et la date sont conservés, jamais de coordonnées personnelles. Le raccordement à un service de la bibliothèque est décrit dans le guide (chapitre 9).
-- Carrousel accessible et adapté au mobile, menu Services clavier/tactile, recherche temporisée et modale de retrait locale.
-- Interface mobile-first avec menu aligné à gauche sur mobile, fermeture après navigation et grilles responsives.
+- Carrousel accessible et adapté au mobile, recherche temporisée et modale de retrait locale.
+- Navigation à plat (Accueil, Catalogue, Ma bibliothèque, Infos pratiques), toujours visible dès 52 em ; bouton « Menu » en dessous, fermé après navigation ou avec Échap.
+- Accueil inspiré d'une librairie, d'une appli de lecture et d'une médiathèque : reprise de la lecture en cours, rayons de couvertures qui défilent, rendez-vous et infos pratiques ; bandeau d'horaires (ouvert / fermé en ce moment) sur toutes les pages.
+- Typographie Literata (titres, livres) et Public Sans (interface), hébergées avec l'application.
 - Installation PWA avec manifeste et cache hors ligne de l’application.
 - Mesure locale des Core Web Vitals (LCP, INP, CLS) dans la console du navigateur en production.
 - Trois palettes au choix (Forêt par défaut, Classique, Rose), chacune en clair ou sombre ; le choix est mémorisé.

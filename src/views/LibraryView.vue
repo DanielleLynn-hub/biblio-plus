@@ -190,9 +190,8 @@ const emptyText = {
 .library__head p { margin: 0 0 var(--space-6); color: var(--color-muted); }
 
 .overview { display: grid; gap: var(--space-4); margin-bottom: var(--space-8); }
-.goal, .chart, .tile { padding: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
-  background: var(--color-surface); }
-.goal h2 { margin: 0 0 var(--space-2); font-size: 1.1rem; }
+.goal, .chart, .tile { padding: var(--space-6); border-radius: var(--radius-lg); background: var(--color-band); }
+.goal h2 { margin: 0 0 var(--space-2); font-size: 1.25rem; }
 .goal__value { margin: 0 0 var(--space-3); color: var(--color-muted); }
 .goal__value strong { color: var(--color-text); font-size: 2.25rem; font-weight: 700; line-height: 1; margin-right: var(--space-1); }
 .goal__bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--color-tint); }
@@ -208,10 +207,10 @@ const emptyText = {
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
 .tile { padding: var(--space-4); }
 .tile dt { color: var(--color-muted); font-size: .9rem; }
-.tile dd { margin: var(--space-1) 0 0; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile dd { margin: var(--space-1) 0 0; font: 600 2rem/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
 
 .chart { margin: 0; }
-.chart figcaption { margin-bottom: var(--space-4); font-weight: 650; }
+.chart figcaption { margin-bottom: var(--space-4); font: 600 1.25rem/1.2 var(--font-title); }
 .chart__plot { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); height: 10rem;
   padding-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); }
 .chart__col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
@@ -232,14 +231,14 @@ const emptyText = {
 .shelves__count { min-width: 1.4rem; padding: 0 .35rem; border-radius: 999px; background: var(--color-tint);
   color: var(--color-muted); font-size: .78rem; text-align: center; font-variant-numeric: tabular-nums; }
 
-.shelf-panel__empty { padding: var(--space-8) var(--space-6); border: 1px dashed var(--color-border); border-radius: var(--radius-lg);
+.shelf-panel__empty { padding: var(--space-8) var(--space-6); border-radius: var(--radius-lg); background: var(--color-band);
   text-align: center; }
 .shelf-panel__empty p { color: var(--color-muted); }
 
-.reading-list, .review-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.reading-item, .review-item { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-4); align-items: center;
-  padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
-.reading-item img, .review-item img { width: 100%; height: auto; border-radius: 3px; box-shadow: var(--shadow); }
+.reading-list, .review-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.reading-item, .review-item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: center;
+  padding: var(--space-6) 0; border-bottom: 1px solid var(--color-border); }
+.reading-item img, .review-item img { width: 100%; height: auto; border-radius: 2px; box-shadow: var(--shadow-cover); }
 .reading-item h2, .review-item h2 { margin: 0 0 2px; font: 600 1.15rem/1.3 var(--font-book); letter-spacing: 0; }
 .reading-item h2 a, .review-item h2 a { color: var(--color-text); text-decoration: none; }
 .reading-item h2 a:hover, .review-item h2 a:hover { color: var(--color-primary); text-decoration: underline; }
@@ -253,7 +252,7 @@ const emptyText = {
 
 @media (min-width: 40rem) {
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .reading-item { grid-template-columns: 4rem minmax(0, 1fr) auto; }
+  .reading-item { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
   .reading-item > :last-child { grid-column: auto; }
 }
 @media (min-width: 64rem) {

@@ -11,7 +11,7 @@ const router = createRouter({
     { path: '/ma-bibliotheque', name: 'library', meta: { title: 'Ma bibliothèque' }, component: () => import('@/views/LibraryView.vue') },
     { path: '/favoris', redirect: { name: 'library', query: { etagere: 'favoris' } } },
     { path: '/droits-et-sources', name: 'rights', meta: { title: 'Droits et sources' }, component: () => import('@/views/RightsView.vue') },
-    { path: '/contact', name: 'contact', meta: { title: 'Contact' }, component: () => import('@/views/ContactView.vue') },
+    { path: '/contact', name: 'contact', meta: { title: 'Infos pratiques' }, component: () => import('@/views/ContactView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', meta: { title: 'Page introuvable' }, component: () => import('@/views/NotFoundView.vue') },
   ],
   scrollBehavior: () => ({ top: 0 }),

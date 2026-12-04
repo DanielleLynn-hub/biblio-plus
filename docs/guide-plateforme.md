@@ -54,7 +54,7 @@ du domaine public et de consulter les **aperçus autorisés** des œuvres proté
 
 | Fonctionnalité | Où la trouver | Détail |
 | --- | --- | --- |
-| Accueil | `/` | Recherche et accès rapides, continuer la lecture, à la une, parutions récentes, lectures gratuites, catégories, infos pratiques |
+| Accueil | `/` | Recherche et raccourcis de rayons, reprise de la lecture en cours, à la une, rayon des nouveautés, lectures gratuites, un rayon par catégorie, rendez-vous et infos pratiques |
 | Catalogue | `/catalogue` | Recherche sans accents, 7 tris, catégories à compteurs, disponibilité, époque, grille / liste, pagination |
 | Fiche livre | `/livres/:id` | Note et avis, étagère (À lire / En cours / Lu), partage, réservation, guide de lecture, extrait, livres du même genre |
 | Lecteur | `/lire/:id` | Lecture verticale en une colonne, sommaire, progression en %, taille du texte, chapitre suivant en bas de page |
@@ -128,7 +128,9 @@ biblio-plus/
 │   │   ├── BaseCard.vue          # carte générique à slots (media, défaut, footer)
 │   │   ├── BaseModal.vue         # modale : Teleport, piège du focus, Échap
 │   │   ├── BookCard.vue          # carte livre : couverture, statut, favori ; grille ou liste
-│   │   ├── BookList.vue          # liste animée (TransitionGroup) de BookCard
+│   │   ├── BookList.vue          # grille animée (TransitionGroup) de BookCard
+│   │   ├── BookShelf.vue         # rayon de couvertures qui défile horizontalement
+│   │   ├── InfoBar.vue           # bandeau d’horaires (ouvert / fermé en ce moment)
 │   │   ├── BookListSkeleton.vue  # squelette de chargement
 │   │   ├── BookCarousel.vue      # carrousel accessible des coups de cœur
 │   │   ├── BookPreview.vue       # aperçu Google Livres et éditions Open Library
@@ -142,6 +144,7 @@ biblio-plus/
 │   │   ├── useCatalogue.js       # recherche, filtres, tri, paramètres d'URL (fonctions pures)
 │   │   ├── useDebounce.js        # valeur temporisée
 │   │   ├── useTheme.js           # thème et palette, persistés
+│   │   ├── useOpening.js         # état d’ouverture de la bibliothèque à une date donnée
 │   │   ├── useFavorites.js       # adaptateur vers le store des favoris
 │   │   ├── useOpenLibrary.js     # recherche Open Library avec délai, annulation, timeout
 │   │   └── useBookPreview.js     # éditions / ISBN et visionneuse Google Livres
@@ -358,27 +361,32 @@ Résultat attendu : *la page 404 s’affiche et l’onglet indique « Page intro
 
 ### Notions clés
 
-**Trois palettes, la Forêt par défaut.** La palette **Forêt** (vert profond, papier chaud, accent cuivre)
-s’affiche à la première visite. **Classique** (bleu de reliure) et **Rose** se choisissent dans le menu
-de palette de l’en-tête. Chacune existe en clair et en sombre, soit six combinaisons.
+**Une direction : librairie, appli de lecture et médiathèque.** L’interface emprunte à trois univers :
+- **la librairie en ligne** : des rayons de couvertures qui défilent, des couvertures posées sur un fond
+  doux, sans cadres ;
+- **l’appli de lecture** : « Reprendre la lecture » en tête d’accueil, une typographie de lecture, beaucoup
+  d’air ;
+- **la médiathèque** : un bandeau d’horaires en haut de chaque page, les rendez-vous et les infos pratiques.
+
+**Trois palettes, la Forêt par défaut.** La palette **Forêt** (page blanche, vert émeraude) s’affiche à la
+première visite. **Classique** (bleu de reliure) et **Rose** se choisissent dans le menu de palette de
+l’en-tête. Chacune existe en clair et en sombre, soit six combinaisons.
 
 | Rôle | Jeton | Forêt clair | Forêt sombre |
 | --- | --- | --- | --- |
-| Fond de page | `--color-bg` | `#f5f2ea` | `#141a17` |
-| Cartes, en-tête | `--color-surface` | `#fffdf8` | `#1d2520` |
-| Bandeau d’accueil, pied de page | `--color-ink` | `#17251f` | `#0f1512` |
-| Texte | `--color-text` | `#242a26` | `#f0f1e9` |
-| Texte secondaire | `--color-muted` | `#5f665f` | `#b4bdb5` |
-| Actions, liens, focus | `--color-primary` | `#315d4e` | `#9dcbb4` |
-| Accent (accès rapides) | `--color-accent` | `#d28a4b` | `#e2a56b` |
-| Cotes | `--color-cote` | `#8a4f1c` | `#e2a56b` |
-| Étoiles de notation | `--color-star` | `#c27c1e` | `#e8b04e` |
-| Barres de graphique | `--color-chart` | `#2a7a52` | `#46a57c` |
+| Fond de page, en-tête | `--color-bg`, `--color-surface` | `#ffffff` | `#0f1412` / `#151b18` |
+| Bandeaux et fonds doux (pas de bordures) | `--color-band` | `#f2f5f3` | `#18201c` |
+| Bandeau d’horaires, pied de page | `--color-ink` | `#102119` | `#0a0f0c` |
+| Texte | `--color-text` | `#15201b` | `#eef3f0` |
+| Texte secondaire | `--color-muted` | `#5a6660` | `#a9b5af` |
+| Actions, liens, focus | `--color-primary` | `#0b6b4b` | `#6fd1a6` |
+| Cotes | `--color-cote` | `#4f5c55` | `#b5c2bb` |
+| Étoiles de notation | `--color-star` | `#c98a00` | `#e8b04e` |
+| Barres de graphique | `--color-chart` | `#0e7a55` | `#43a87e` |
+| Ombre des couvertures | `--shadow-cover` | ombre double, courte et diffuse | idem, plus dense |
 
-L’orange de l’accent ne contraste pas assez pour du petit texte sur fond clair : la cote utilise donc une
-teinte plus foncée (`--color-cote`). La couleur des graphiques (`--color-chart`) a été vérifiée avec un
-outil de validation (chroma suffisant pour ne pas paraître grise, contraste ≥ 3:1 avec le fond), dans les
-six combinaisons.
+La couleur des graphiques (`--color-chart`) a été vérifiée avec un outil de validation (luminosité dans
+la bonne plage, chroma suffisant pour ne pas paraître grise, contraste ≥ 3:1 avec le fond).
 
 Tous les couples texte / fond respectent le contraste AA (4,5:1 au minimum).
 
@@ -388,29 +396,28 @@ composants n’utilisent que ces variables : changer un thème revient à redéf
 ```css
 /* src/assets/tokens.css (extrait) — palette Forêt (par défaut), thème clair */
 :root {
-  --color-bg: #f5f2ea;
-  --color-surface: #fffdf8;
-  --color-ink: #17251f;
-  --color-primary: #315d4e;
-  --color-accent: #d28a4b;
-  --color-cote: #8a4f1c;
-  --color-chart: #2a7a52;
-  --color-text: #242a26;
-  --font-base: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --gutter: max(var(--space-4), calc((100% - 76rem) / 2 + var(--space-6)));
+  --font-base: "Public Sans Variable", "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-title: "Literata Variable", "Literata", "Iowan Old Style", Georgia, serif;
+  --font-book: "Literata Variable", "Literata", "Iowan Old Style", Georgia, serif;
+  --color-bg: #ffffff;
+  --color-band: #f2f5f3;
+  --color-ink: #102119;
+  --color-primary: #0b6b4b;
+  --color-cote: #4f5c55;
+  --color-chart: #0e7a55;
+  --color-text: #15201b;
+  --shadow-cover: 0 1px 2px rgba(16, 33, 25, .18), 0 8px 18px rgba(16, 33, 25, .16);
+  --radius: 6px;
+  --radius-lg: 10px;
+  --gutter: max(var(--space-4), calc((100% - 80rem) / 2 + var(--space-6)));
 }
-:root[data-theme="dark"] { --color-bg: #141a17; --color-surface: #1d2520; --color-primary: #9dcbb4; /* … */ }
-:root[data-palette="classic"] { --color-bg: #f4f6f7; --color-primary: #1f4e79; /* … */ }
-:root[data-palette="classic"][data-theme="dark"] { /* … */ }
-:root[data-palette="rose"] { --color-bg: #fbeaf0; --color-primary: #4a3b75; /* … */ }
-:root[data-palette="rose"][data-theme="dark"] { /* … */ }
+:root[data-theme="dark"] { --color-bg: #0f1412; --color-band: #18201c; --color-primary: #6fd1a6; /* … */ }
+:root[data-palette="classic"] { --color-primary: #1f4e79; /* … */ }
+:root[data-palette="rose"] { --color-primary: #4a3b75; /* … */ }
 ```
 
 `--gutter` calcule la marge latérale : au moins 1 rem sur mobile, puis assez pour centrer un contenu de
-76 rem sur grand écran, sans aucune media query. L’en-tête, chaque page (`.page`) et le pied de page
+80 rem sur grand écran, sans aucune media query. L’en-tête, chaque page (`.page`) et le pied de page
 utilisent tous cette même marge : leurs contenus s’alignent au pixel près.
 
 ```css
@@ -466,16 +473,25 @@ script placé dans `<head>` applique le thème et la palette **avant le premier 
 </script>
 ```
 
-**Deux familles, deux rôles.** L’interface (menus, titres de page, formulaires) utilise la police sans
-empattement du système : nette, rapide, sans téléchargement. Les **titres des œuvres** et le **texte de
-lecture** utilisent une police à empattements (`--font-book`) : c’est le contenu des livres qui la porte,
-pas la décoration. Les titres grandissent avec l’écran grâce à `clamp(minimum, valeur fluide, maximum)`.
+**Deux familles, deux rôles.** Les **titres** et tout ce qui touche aux livres (titres d’œuvres, texte de
+lecture) utilisent **Literata**, une police à empattements dessinée pour la lecture sur écran. L’interface
+(menus, boutons, formulaires) utilise **Public Sans**, une linéale sobre conçue pour les services publics.
+Les deux sont **hébergées avec l’application** (paquets `@fontsource-variable/…` importés dans `main.js`) :
+aucun appel à un service externe, et elles restent disponibles hors ligne. Le navigateur ne télécharge
+que le sous-ensemble latin (environ 27 Ko par police). Les titres grandissent avec l’écran grâce à
+`clamp(minimum, valeur fluide, maximum)`.
+
+```js
+// src/main.js
+import '@fontsource-variable/literata'
+import '@fontsource-variable/public-sans'
+```
 
 ```css
 /* src/assets/base.css */
-h1, h2, h3 { font-family: var(--font-title); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; }
-h1 { font-size: clamp(1.9rem, 2.2vw + 1.1rem, 2.75rem); }
-h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
+h1, h2, h3 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 2.4vw + 1.1rem, 3rem); }
+h2 { font-size: clamp(1.4rem, 1vw + 1rem, 1.85rem); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 
 /* Cote de rangement : l'étiquette collée au dos des livres */
@@ -511,7 +527,9 @@ Résultat attendu : *boutons, liens et contours de focus changent tous en même 
 | `BaseIcon` | `name`, `size`, `filled` | — | Icône SVG décorative ; le nom accessible est porté par le bouton |
 | `BaseCard` | — (slots `media`, défaut, `footer`) | — | Cadre de carte commun |
 | `BookCard` | `book`, `favorite`, `eager`, `layout` (`grid`, `list`) | `toggle-favorite` | Carte d’un livre |
-| `BookList` | `books`, `favorites`, `layout` | `toggle-favorite` | Grille animée de cartes |
+| `BookList` | `books`, `favorites`, `layout` | `toggle-favorite` | Grille animée de cartes (2 à 6 colonnes) |
+| `BookShelf` | `title`, `books`, `favorites`, `link`, `linkLabel` | `toggle-favorite` | Rayon de couvertures qui défile, flèches sur grand écran |
+| `InfoBar` | — | — | Bandeau d’horaires : ouvert ou fermé en ce moment |
 | `BookListSkeleton` | `count` | — | Squelette pendant le chargement |
 | `BookCarousel` | `items`, `favorites`, `interval` | `toggle-favorite` | Carrousel des coups de cœur |
 | `BaseModal` | `open`, `title` | `close` | Fenêtre modale accessible |
@@ -537,6 +555,66 @@ couverture et un contenu.
     <footer v-if="$slots.footer" class="base-card__footer"><slot name="footer" /></footer>
   </article>
 </template>
+```
+
+**Une carte sans cadre, entièrement cliquable.** `BookCard` n’a ni bordure ni fond : la couverture est
+posée sur un fond doux (`--color-band`) et remonte légèrement au survol. Le lien du titre est étendu à
+toute la carte grâce à un pseudo-élément ; l’étoile de favori passe au-dessus (`z-index: 2`) et reste
+cliquable séparément.
+
+```css
+/* src/components/BookCard.vue (extrait) */
+.book-card { position: relative; border: 0; background: transparent; }
+.book-card__art { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius); background: var(--color-band); }
+.book-card__cover { position: absolute; inset: 7% 10%; width: 80%; height: 86%; object-fit: contain; }
+.book-card__title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.book-card__fav { position: absolute; z-index: 2; top: var(--space-2); right: var(--space-2); }
+```
+
+**Un rayon qui défile.** `BookShelf` aligne les cartes sur une seule ligne (`grid-auto-flow: column`) et
+laisse défiler au doigt, à la molette ou avec les flèches. `scroll-snap` cale chaque couverture au bord.
+Les flèches se désactivent aux extrémités.
+
+```js
+// src/components/BookShelf.vue (extrait)
+function update() {
+  const el = track.value
+  canPrev.value = el.scrollLeft > 4
+  canNext.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+}
+function scroll(direction) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  track.value.scrollBy({ left: direction * track.value.clientWidth * 0.85, behavior: reduce ? 'auto' : 'smooth' })
+}
+```
+
+```css
+.shelf-row__track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9.5rem, 42%);
+  overflow-x: auto; scroll-snap-type: x mandatory; }
+@media (min-width: 64em) {
+  .shelf-row__track { grid-auto-columns: calc((100% - 5 * var(--space-6)) / 6); } /* 6 couvertures visibles */
+}
+```
+
+> Piège rencontré : un rayon placé dans une grille CSS sans `grid-template-columns: minmax(0, 1fr)` élargit
+> toute la page (la piste prend la largeur de toutes les cartes). Le test « sans débordement horizontal »
+> l’a détecté à 375 px.
+
+**Les horaires, calculés.** `useOpening.js` donne l’état d’ouverture pour une date donnée ; `InfoBar`
+l’affiche et le recalcule chaque minute. Comme la fonction reçoit la date en paramètre, elle se teste sans
+dépendre de l’heure réelle.
+
+```js
+// src/composables/useOpening.js (extrait)
+export function openingStatus(date = new Date()) {
+  const isOpenDay = OPEN_DAYS.includes(date.getDay())
+  const hour = date.getHours() + date.getMinutes() / 60
+  if (isOpenDay && hour >= OPEN_HOUR && hour < CLOSE_HOUR) {
+    return { open: true, label: `Ouvert aujourd’hui jusqu’à ${CLOSE_HOUR} h` }
+  }
+  if (isOpenDay && hour < OPEN_HOUR) return { open: false, label: `Fermé, ouverture aujourd’hui à ${OPEN_HOUR} h` }
+  return { open: false, label: `Fermé, réouverture ${nextOpeningDay(date)} à ${OPEN_HOUR} h` }
+}
 ```
 
 **Un événement plutôt qu’un store dans la carte.** `BookCard` ne connaît pas Pinia : il émet
@@ -1019,6 +1097,7 @@ watch(() => route.query, (value) => {
 
 const categories = computed(() => categoryCounts(books.value, criteria))
 const filtered = computed(() => sortBooks(filterBooks(books.value, criteria), criteria.sort, criteria.q))
+const PER_PAGE = 12 // divisible par 2, 3, 4 et 6 : les lignes de la grille sont toujours pleines
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / PER_PAGE)))
 const currentPage = computed(() => Math.min(criteria.page, pageCount.value))
 const visible = computed(() =>
@@ -1391,7 +1470,7 @@ Résultat attendu : *score ≥ 95 ; résultats consignés dans `REVUE.md`.*
 | Vues chargées à la demande | `router/index.js` (`() => import(...)`) |
 | Couvertures WebP dimensionnées (`width` / `height`) | `public/covers/`, `BookCard.vue` |
 | `loading="lazy"` sauf les deux premières cartes (`eager`) | `BookList.vue` |
-| Aucune police externe : polices système | `tokens.css` (`--font-base`, `--font-book`) |
+| Polices hébergées avec l’application, sous-ensemble latin seulement (`unicode-range`) | `main.js`, `tokens.css` |
 | Recherche temporisée | `useDebounce`, `useOpenLibrary` |
 | Mesure LCP / INP / CLS | `reportWebVitals.js` (console, production) |
 | Cache et hors ligne | `public/sw.js` |
