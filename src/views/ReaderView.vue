@@ -417,7 +417,7 @@ onMounted(async () => {
 .reader__head h1 { margin: 0; font: 600 clamp(1.8rem, 3vw, 2.6rem)/1.15 var(--font-book); letter-spacing: 0; }
 .reader__byline { margin: var(--space-1) 0 0; color: var(--color-muted); }
 
-.reader__bar { position: sticky; top: 64px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center;
+.reader__bar { position: sticky; top: var(--header-h); z-index: 20; display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--space-3); margin: 0 calc(-1 * var(--space-4)) var(--space-6); padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow); }
 .reader__toc { position: relative; }

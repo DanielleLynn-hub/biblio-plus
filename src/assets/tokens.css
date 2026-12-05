@@ -1,13 +1,17 @@
 /* Jetons de design.
-   Palette par défaut : « Forêt » (page blanche, vert émeraude). Titres et livres en Literata,
-   interface en Public Sans.
+   Palette par défaut : « Forêt » (page blanche, vert émeraude). Titres d'interface en Public Sans
+   (graisse forte, façon appli de lecture), titres de livres et extraits en Literata.
+   --color-hot : accent vif des appels à l'action, badges et étiquettes « Gratuit ».
    Palettes au choix : « Classique » (data-palette="classic") et « Rose » (data-palette="rose"),
    chacune en clair et en sombre (data-theme="dark"). */
 :root {
+  --color-hot: #c2410c;
+  --color-hot-contrast: #ffffff;
+  --color-hot-bg: #fff1e8;
   --color-chart: #0e7a55; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
   --font-base: "Public Sans Variable", "Public Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-title: "Literata Variable", "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-title: "Public Sans Variable", "Public Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-book: "Literata Variable", "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --fs-300: 1.125rem;
   --fs-400: 1rem;
@@ -19,8 +23,10 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius: 6px;
-  --radius-lg: 10px;
+  --radius: 10px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --header-h: 68px;
   --gutter: max(var(--space-4), calc((100% - 80rem) / 2 + var(--space-6)));
 
   /* Forêt, clair : page blanche, vert émeraude, gris légèrement verdi */
@@ -52,6 +58,9 @@
 }
 
 :root[data-theme="dark"] {
+  --color-hot: #ff9a5c;
+  --color-hot-contrast: #1a0d05;
+  --color-hot-bg: #3a2216;
   --color-chart: #43a87e; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
   --color-bg: #0f1412;
@@ -83,6 +92,9 @@
 
 /* Classique : papier froid, encre, bleu de reliure */
 :root[data-palette="classic"] {
+  --color-hot: #b3261e;
+  --color-hot-contrast: #ffffff;
+  --color-hot-bg: #fbe9e7;
   --color-chart: #2563a8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
   --color-bg: #ffffff;
@@ -112,6 +124,9 @@
 }
 
 :root[data-palette="classic"][data-theme="dark"] {
+  --color-hot: #ff8f84;
+  --color-hot-contrast: #1c0b09;
+  --color-hot-bg: #3a1f1d;
   --color-chart: #4a86c8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
   --color-bg: #10161d;
@@ -141,6 +156,9 @@
 }
 
 :root[data-palette="rose"] {
+  --color-hot: #b0154f;
+  --color-hot-contrast: #ffffff;
+  --color-hot-bg: #fde4ee;
   --color-chart: #6b4fa8; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: light;
   --color-bg: #ffffff;
@@ -169,6 +187,9 @@
 }
 
 :root[data-palette="rose"][data-theme="dark"] {
+  --color-hot: #ff8fb6;
+  --color-hot-contrast: #22091a;
+  --color-hot-bg: #46203a;
   --color-chart: #8a6cc4; /* barres de graphique, validé (chroma, contraste) */
   color-scheme: dark;
   --color-bg: #17111f;

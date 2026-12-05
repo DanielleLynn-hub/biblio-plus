@@ -7,9 +7,10 @@ body {
   line-height: 1.6;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
-h1 { font-size: clamp(2rem, 2.4vw + 1.1rem, 3rem); }
-h2 { font-size: clamp(1.4rem, 1vw + 1rem, 1.85rem); }
+h1, h2, h3 { font-family: var(--font-title); font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; }
+h1 { font-size: clamp(2rem, 2.6vw + 1.1rem, 3.1rem); }
+h2 { font-size: clamp(1.35rem, 1vw + 1rem, 1.75rem); }
+h3 { font-weight: 700; letter-spacing: -0.01em; }
 h3 { font-size: 1.15rem; }
 img { max-width: 100%; height: auto; }
 a { color: var(--color-primary); }
@@ -39,6 +40,38 @@ main { flex: 1; width: 100%; }
 .cote { display: inline-block; padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 3px;
   background: var(--color-band); color: var(--color-cote); font-size: .75rem; font-weight: 600; letter-spacing: .03em;
   font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+
+/* ---- Briques partagées (accueil, favoris, infos pratiques) ---- */
+/* Surtitre : petite étiquette au-dessus d'un titre de section */
+.eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2);
+  color: var(--color-hot); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+/* En-tête de section : titre + phrase d'accroche à gauche, lien « Tout voir » à droite */
+.section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: var(--space-2) var(--space-6); margin-bottom: var(--space-6); }
+.section-head h2 { margin: 0; }
+.section-head p { max-width: 40rem; margin: var(--space-1) 0 0; color: var(--color-muted); }
+.section-head__link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px;
+  font-weight: 700; text-decoration: none; white-space: nowrap; }
+.section-head__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* Boutons arrondis façon appli */
+.pill { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: 0 var(--space-6); border: 1px solid transparent; border-radius: var(--radius-pill);
+  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform .15s ease, filter .15s ease, background .15s ease; }
+.pill:hover { transform: translateY(-1px); }
+.pill--hot { background: var(--color-hot); color: var(--color-hot-contrast); }
+.pill--hot:hover { filter: brightness(1.08); }
+.pill--primary { background: var(--color-primary); color: var(--color-primary-contrast); }
+.pill--light { background: #fff; color: #14110f; }
+.pill--glass { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: #fff;
+  backdrop-filter: blur(6px); }
+.pill--glass:hover { background: rgba(255, 255, 255, .18); }
+.pill--outline { border-color: var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.pill--outline:hover { border-color: var(--color-primary); color: var(--color-primary); }
+/* Pastille « gratuit », « nouveau »… */
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-pill);
+  background: var(--color-hot-bg); color: var(--color-hot); font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

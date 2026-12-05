@@ -6,6 +6,7 @@ import BaseIcon from './BaseIcon.vue'
 
 const props = defineProps({
   title: { type: String, required: true },
+  subtitle: { type: String, default: '' },
   books: { type: Array, required: true },
   favorites: { type: Array, default: () => [] },
   link: { type: [String, Object], default: null },
@@ -37,8 +38,11 @@ watch(() => props.books.length, () => nextTick(update))
 <template>
   <section class="shelf-row" :aria-labelledby="id">
     <div class="shelf-row__head">
-      <h2 :id="id">{{ title }}</h2>
-      <RouterLink v-if="link" :to="link" class="shelf-row__link">{{ linkLabel }}</RouterLink>
+      <div class="shelf-row__titles">
+        <h2 :id="id">{{ title }}</h2>
+        <p v-if="subtitle">{{ subtitle }}</p>
+      </div>
+      <RouterLink v-if="link" :to="link" class="shelf-row__link">{{ linkLabel }}<BaseIcon name="chevron-right" :size="16" /></RouterLink>
       <div class="shelf-row__arrows">
         <button type="button" :disabled="!canPrev" :aria-label="'Faire défiler « ' + title + ' » vers la gauche'"
           @click="scroll(-1)"><BaseIcon name="arrow-left" :size="18" /></button>
@@ -56,10 +60,14 @@ watch(() => props.books.length, () => nextTick(update))
 
 <style scoped>
 .shelf-row { min-width: 0; }
-.shelf-row__head { display: flex; align-items: baseline; gap: var(--space-4); margin-bottom: var(--space-4); }
+.shelf-row__head { display: flex; align-items: end; gap: var(--space-4); margin-bottom: var(--space-4); }
+.shelf-row__titles { min-width: 0; }
 .shelf-row__head h2 { margin: 0; }
-.shelf-row__link { margin-left: auto; font-weight: 600; white-space: nowrap; }
-.shelf-row__arrows { display: none; gap: var(--space-2); align-self: center; }
+.shelf-row__titles p { margin: 2px 0 0; color: var(--color-muted); }
+.shelf-row__link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: auto;
+  font-weight: 700; text-decoration: none; white-space: nowrap; }
+.shelf-row__link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.shelf-row__arrows { display: none; gap: var(--space-2); align-self: end; padding-bottom: 2px; }
 .shelf-row__arrows button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--color-border);
   border-radius: 50%; background: var(--color-surface); color: var(--color-text); cursor: pointer; }
 .shelf-row__arrows button:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }

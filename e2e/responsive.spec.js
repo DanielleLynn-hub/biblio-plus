@@ -8,7 +8,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
 ]
 
-const pages = ['/', '/catalogue', '/livres/3', '/lire/3', '/ma-bibliotheque', '/droits-et-sources']
+const pages = ['/', '/catalogue', '/livres/3', '/lire/3', '/ma-bibliotheque', '/favoris', '/contact', '/droits-et-sources']
 
 for (const viewport of viewports) {
   for (const path of pages) {
@@ -54,7 +54,7 @@ for (const width of [900, 1440]) {
     const targets = [
       ['Catalogue', '/catalogue', /Catalogue/],
       ['Ma bibliothèque', '/ma-bibliotheque', /Ma bibliothèque/],
-      ['Infos pratiques', '/contact', /Infos pratiques/],
+      ['Favoris', '/favoris', /Mes favoris/],
       ['Accueil', '/', /prochaine lecture/],
     ]
     for (const [label, path, heading] of targets) {
@@ -349,8 +349,58 @@ test('le partage copie le lien de la fiche', async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/livres/3')
 })
 
-test('l’ancienne adresse /favoris ouvre l’étagère Favoris', async ({ page }) => {
+test('Favoris est une page à part, distincte de Ma bibliothèque', async ({ page }) => {
+  await page.goto('/catalogue')
+  await page.locator('.book-card').filter({ hasText: 'Matilda' }).getByRole('button', { name: 'Ajouter aux favoris' }).click()
   await page.goto('/favoris')
-  await expect(page).toHaveURL(/\/ma-bibliotheque\?etagere=favoris/)
-  await expect(page.getByRole('button', { name: /^Favoris/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mes favoris')
+  await expect(page.locator('.favorites .book-list .book-card__title')).toHaveText(['Matilda'])
+  // Ma bibliothèque ne propose plus d'étagère Favoris, et l'ancien lien y renvoie
+  await page.goto('/ma-bibliotheque?etagere=favoris')
+  await expect(page).toHaveURL(/\/favoris$/)
+})
+
+test('le menu Services s’ouvre, se ferme avec Échap et mène à ses pages', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  const trigger = page.getByRole('button', { name: 'Services' })
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const menu = page.locator('#services-menu')
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('link')).toHaveCount(5)
+
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await menu.getByRole('link', { name: /Infos pratiques/ }).click()
+  await expect(page).toHaveURL(/\/contact$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Infos pratiques')
+  await expect(menu).toBeHidden()
+
+  await trigger.click()
+  await menu.getByRole('link', { name: /Agenda/ }).click()
+  await expect(page.getByRole('heading', { name: 'Bientôt à la bibliothèque' })).toBeInViewport()
+})
+
+test('le menu mobile se ferme avec Échap et rend le focus au bouton', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/')
+  const burger = page.getByRole('button', { name: 'Menu' })
+  await burger.click()
+  const drawer = page.getByRole('dialog', { name: 'Menu de navigation' })
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole('link', { name: /Droits et sources/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(burger).toBeFocused()
+
+  // La barre d'onglets mène aux favoris, et « Plus » rouvre le menu complet
+  const tabs = page.getByRole('navigation', { name: 'Raccourcis' })
+  await tabs.getByRole('link', { name: 'Favoris' }).click()
+  await expect(page).toHaveURL(/\/favoris$/)
+  await tabs.getByRole('button', { name: 'Plus de services' }).click()
+  await expect(drawer).toBeVisible()
 })

@@ -25,7 +25,6 @@ const shelves = computed(() => [
   { key: 'en-cours', label: 'En cours', ids: library.idsByStatus('reading') },
   { key: 'a-lire', label: 'À lire', ids: library.idsByStatus('to-read') },
   { key: 'lus', label: 'Lus', ids: library.idsByStatus('read') },
-  { key: 'favoris', label: 'Favoris', ids: favorites.ids },
   { key: 'avis', label: 'Mes avis', ids: library.reviewedIds },
 ])
 const activeKey = computed(() => {
@@ -34,6 +33,8 @@ const activeKey = computed(() => {
 })
 const active = computed(() => shelves.value.find((shelf) => shelf.key === activeKey.value))
 const activeBooks = computed(() => booksFor(active.value.ids))
+// Les favoris ont leur propre page : l'ancienne étagère y renvoie
+if (route.query.etagere === 'favoris') router.replace({ name: 'favorites' })
 function openShelf(key) {
   router.replace({ query: key === 'en-cours' ? {} : { etagere: key } })
 }
@@ -71,7 +72,6 @@ const emptyText = {
   'en-cours': 'Aucune lecture en cours. Ouvrez une œuvre du domaine public pour commencer.',
   'a-lire': 'Votre liste d’envies est vide. Ajoutez des livres depuis leur fiche avec « À lire ».',
   lus: 'Aucun livre terminé pour l’instant.',
-  favoris: 'Aucun favori. Touchez l’étoile d’un livre pour le retrouver ici.',
   avis: 'Vous n’avez encore noté aucun livre.',
 }
 </script>
@@ -80,7 +80,8 @@ const emptyText = {
   <div class="page library">
     <header class="library__head">
       <h1>Ma bibliothèque</h1>
-      <p>Vos lectures en cours, vos envies, vos livres terminés et vos avis.</p>
+      <p>Votre carnet de lecteur : ce que vous lisez, ce qui vous attend, ce que vous avez aimé.
+        Vos coups de cœur ont leur propre page, <RouterLink :to="{ name: 'favorites' }">Mes favoris</RouterLink>.</p>
     </header>
 
     <section class="overview" aria-label="Bilan de lecture">
